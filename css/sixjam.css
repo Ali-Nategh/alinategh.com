@@ -209,7 +209,8 @@
   color: var(--accent);
   font-size: 13px;
 }
-.sixjam-pick small { color: var(--muted); }
+.sixjam-pick small { display: block; color: var(--muted); }
+.sixjam-pick small + small { margin-top: 6px; }
 .sixjam-pick:hover,
 .sixjam-pick:focus-visible { border-color: var(--accent); }
 
@@ -252,14 +253,20 @@
   pointer-events: auto;
 }
 .sixjam-pad {
+  display: grid;
+  place-items: center;
   width: 72px;
   height: 56px;
   min-width: 44px;
   min-height: 44px;
+  padding: 0;
   border: 2px solid var(--accent);
   background: color-mix(in srgb, #0a1124 70%, transparent);
   color: var(--accent);
-  font: 700 12px var(--mono);
+  font: 700 12px/1 var(--mono);
+  text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
   touch-action: none;
 }
 .sixjam-pad.piano { border-color: var(--accent-2); color: var(--accent-2); }
@@ -311,8 +318,17 @@
 @media (max-width: 640px) {
   .sixjam-picks { grid-template-columns: 1fr; }
   .sixjam-pick { min-height: 72px; }
-  .sixjam-hud { padding: 78px 8px 120px; }
+  .sixjam-hud { padding: 148px 8px 168px; }
 }
+.os-phone .sixjam-stage { place-items: stretch center; }
+.os-phone .sixjam-hud { padding: 148px 8px 168px; }
+.os-phone .sixjam-hud-bot {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.os-phone .sixjam-stick,
+.os-phone .sixjam-pads { bottom: 12px; }
+.os-phone .sixjam-toast { bottom: 168px; }
 
 @media (prefers-reduced-motion: reduce) {
   .sixjam-banner { transform: translate(-50%, 0); top: 18%; }

@@ -449,11 +449,11 @@
     }
 
     function fit() {
-      const box = stage.getBoundingClientRect();
-      const bw = Math.max(160, box.width), bh = Math.max(120, box.height);
-      scale = Math.max(1, Math.floor(Math.min(bw / 240, bh / 150)));
+      const bw = Math.max(160, stage.clientWidth);
+      const bh = Math.max(120, stage.clientHeight);
+      scale = Math.max(1, Math.floor(Math.min(bw / 180, bh / 160)));
       if (bw / 320 >= 2 && bh / 180 >= 2) scale = Math.max(scale, Math.min(Math.floor(bw / 320), Math.floor(bh / 180)));
-      viewW = Math.max(200, Math.floor(bw / scale));
+      viewW = Math.max(180, Math.floor(bw / scale));
       viewH = Math.max(140, Math.floor(bh / scale));
       cv.width = viewW; cv.height = viewH;
       cv.style.width = viewW * scale + "px";
@@ -734,7 +734,7 @@
       while (picks.length < 3 && pool.length) picks.push(pool.splice((Math.random() * pool.length) | 0, 1)[0]);
       ui.picks.hidden = false;
       ui.picks.innerHTML = '<div class="sixjam-picks">' + picks.map((p, i) =>
-        '<button type="button" class="sixjam-pick" data-up="' + p.id + '"><b>' + p.name + "</b><small>" + p.hint + "</small><small>" + NODS[(state.level + i) % NODS.length] + "</small></button>"
+        '<button type="button" class="sixjam-pick" data-up="' + p.id + '"><b>' + p.name + "</b><small>" + p.hint + "</small> <small>" + NODS[(state.level + i) % NODS.length] + "</small></button>"
       ).join("") + "</div>";
       ui.picks.querySelectorAll("[data-up]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -1006,8 +1006,8 @@
         const bh = 16 + (i * 13) % 28;
         g.fillRect(bx, SKY - bh, 16 + (i % 3) * 4, bh);
       }
-      /* CN Tower */
-      const tx = 58 - camX * 0.25, ty = 6;
+      /* CN Tower stays in the desktop and phone skyline */
+      const tx = 12, ty = 6;
       g.fillStyle = "#cfd6ea";
       g.fillRect(tx, ty + 16, 4, 48);
       g.fillRect(tx - 5, ty + 26, 14, 6);
@@ -1018,10 +1018,6 @@
       const shaft = 0.16 + state.hype * 0.1;
       g.fillStyle = "rgba(255,80,80," + shaft + ")";
       g.fillRect(tx, ty + 3, 4, 58);
-      /* Rogers Centre */
-      g.fillStyle = "#8aa0c8";
-      g.fillRect(108 - camX * 0.25, 46, 36, 14);
-      g.fillRect(114 - camX * 0.25, 40, 24, 8);
       /* Dundas ads + album billboards */
       const ads = [
         { t: "MERGIFY 4.6★", c: pal.accent },
@@ -1033,17 +1029,26 @@
         { album: 3 },
       ];
       const spin = ((state.t / 3.4) | 0);
+      const boardW = Math.min(50, Math.max(28, Math.floor((viewW - 78) / 3) - 4));
+      const boardStart = Math.max(36, Math.floor((viewW - (boardW * 3 + 8)) / 2));
       for (let i = 0; i < 3; i++) {
         const ad = ads[(spin + i) % ads.length];
-        const ax = 156 + i * 54 - camX * 0.2;
-        g.fillStyle = "#10182c"; g.fillRect(ax, 10, 50, 28);
-        g.fillStyle = pal.accent; g.fillRect(ax, 10, 50, 2);
-        if (ad.album != null) drawCover(ad.album, ax + 13, 12, 24, false);
+        const ax = boardStart + i * (boardW + 4);
+        g.fillStyle = "#10182c"; g.fillRect(ax, 10, boardW, 28);
+        g.fillStyle = pal.accent; g.fillRect(ax, 10, boardW, 2);
+        if (ad.album != null) drawCover(ad.album, ax + Math.max(2, ((boardW - 24) / 2) | 0), 12, Math.min(24, boardW - 4), false);
         else {
           g.fillStyle = ad.c;
           g.font = "7px monospace";
           g.fillText(ad.t, ax + 3, 28);
         }
+      }
+      const boardsEnd = boardStart + boardW * 3 + 8;
+      if (boardsEnd + 42 < viewW) {
+        g.fillStyle = "#8aa0c8";
+        const domeX = viewW - 48;
+        g.fillRect(domeX, 46, 36, 14);
+        g.fillRect(domeX + 6, 40, 24, 8);
       }
       /* background road + 323i cameo */
       g.fillStyle = "#141a2c";
