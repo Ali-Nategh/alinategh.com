@@ -673,3 +673,12 @@ body.editing .link-wrap:hover .item-tools,body.editing .link-wrap:focus-within .
 
 /* AliOS boots from this control on every screen. Narrow windows get the phone shell. */
 button.alios-boot{display:inline-flex}
+button.sixjam-launch{
+  font:700 12px var(--mono); letter-spacing:.06em; color:var(--on-accent);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
+  border:2px solid #0b0e1c; border-radius:4px; padding:8px 12px; cursor:pointer;
+  box-shadow:3px 3px 0 #0b0e1c; image-rendering:pixelated; display:inline-flex; gap:8px; align-items:center;
+}
+button.sixjam-launch:hover{transform:translate(-1px,-1px); box-shadow:4px 4px 0 #0b0e1c}
+button.sixjam-launch .px-ico{width:14px; height:14px; image-rendering:pixelated; flex:none}
+:root[data-palette="glass"] button.sixjam-launch{border-radius:4px; color:#1a140c}

@@ -18,6 +18,7 @@
     { id: "trophies", title: "Trophies", mark: "★", w: 680, h: 500 },
     { id: "settings", title: "Settings", mark: "St", w: 480, h: 640 },
     { id: "monitor", title: "Monitor", mark: "Sy", w: 440, h: 480 },
+    { id: "sixjam", title: "6ix Jam", mark: "6J", w: 960, h: 640 },
   ];
   const APP_BY_ID = Object.fromEntries(APPS.map((a) => [a.id, a]));
   const BOOT_LINES = [
@@ -25,6 +26,7 @@
     "[  OK  ] mounting /hall",
     "[  OK  ] started piano.service",
     "[  OK  ] started mini-ali.service",
+    "[  OK  ] started sixjam.service",
     "[  OK  ] reached target desktop",
   ];
   const DOWN_LINES = [
