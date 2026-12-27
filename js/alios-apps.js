@@ -567,6 +567,12 @@
     return () => { dead = true; clearInterval(timer); };
   }
 
+  function mountSixJam(body) {
+    if (window.SixJam && SixJam.mount) return SixJam.mount(body);
+    empty(body, "6ix Jam did not load.");
+    return () => {};
+  }
+
   window.AliOSApps = {
     mount(id, body, ctx) {
       if (id.startsWith("proj:")) return mountProject(id.slice(5), body, ctx);
@@ -578,6 +584,7 @@
         trophies: mountTrophies,
         settings: mountSettings,
         monitor: mountMonitor,
+        sixjam: mountSixJam,
       }[id];
       if (!fn) {
         empty(body, "This app is not installed.");

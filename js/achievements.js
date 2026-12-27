@@ -159,6 +159,10 @@
     ["echo-eight", "Echo: eight", "Stay with the echo a little longer."],
     ["echo-twelve", "Echo: encore", "Twelve notes, and you are still with it."],
     ["mergify-watch", "One less label", "Let the five orders finish merging."],
+    ["piano-mover", "Piano Mover", "Crush 5 foes with one falling piano."],
+    ["rush-hour", "Rush Hour Survivor", "Live through the Wave 4 rebalance."],
+    ["king-6ix", "King of the 6ix", "Beat Wave 5 in 6ix Jam."],
+    ["crate-digger", "Crate Digger", "Find a collectible vinyl in 6ix Jam."],
   ].forEach(([id, name, hint]) => register({ id, name, hint }));
 
   window.Achievements = {

@@ -1105,6 +1105,7 @@
       <a class="tty-btn" href="#studio">${T("nav.topStudio")}</a>
       <button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")} <kbd aria-hidden="true">\`</kbd></button>
       <button class="tty-btn alios-boot" type="button" data-startx aria-label="Boot AliOS">boot AliOS</button>
+      <button class="sixjam-launch" type="button" data-play-sixjam aria-label="Play 6ix Jam"><svg class="px-ico" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges"><rect x="1" y="1" width="2" height="2" fill="#0b0e1c"/><rect x="5" y="1" width="2" height="2" fill="#0b0e1c"/><rect x="2" y="3" width="1" height="3" fill="#0b0e1c"/><rect x="6" y="3" width="1" height="3" fill="#0b0e1c"/><rect x="1" y="6" width="3" height="1" fill="#0b0e1c"/><rect x="5" y="6" width="3" height="1" fill="#0b0e1c"/></svg>PLAY 6IX JAM</button>
     </div>`;
         const vis = C.order.filter((o) => o.on).map((o) => o.id);
         const navIds = vis.filter((id) => id !== "contact"),
@@ -4177,7 +4178,10 @@
         ["certs", "certifications and awards"],
         ["stack", "tools and languages"],
         ["music", "the other instrument"],
-        ["play", "play my name in notes, or: play <sheet title>"],
+        ["play", "play my name in notes, play a sheet, or: play game"],
+        ["play game", "boot AliOS and play 6ix Jam"],
+        ["game", "boot AliOS and play 6ix Jam"],
+        ["6ixjam", "boot AliOS and play 6ix Jam"],
         ["studio", "open the music room"],
         ["contact", "how to reach me"],
         ["copy-email", "copy my email address"],
@@ -4207,20 +4211,33 @@
             css.rel = "stylesheet";
             css.href = "css/alios.css";
             css.onload = () => {
-                const apps = document.createElement("script");
-                apps.src = "js/alios-apps.js";
-                apps.onload = () => {
-                    const s = document.createElement("script");
-                    s.src = "js/alios.js";
-                    s.onload = () =>
-                        window.AliOS
-                            ? resolve(window.AliOS)
-                            : reject(new Error("start"));
-                    s.onerror = () => reject(new Error("load"));
-                    document.head.appendChild(s);
+                const jamCss = document.createElement("link");
+                jamCss.rel = "stylesheet";
+                jamCss.href = "css/sixjam.css";
+                jamCss.onload = () => {
+                    const jam = document.createElement("script");
+                    jam.src = "js/sixjam.js";
+                    jam.onload = () => {
+                        const apps = document.createElement("script");
+                        apps.src = "js/alios-apps.js";
+                        apps.onload = () => {
+                            const s = document.createElement("script");
+                            s.src = "js/alios.js";
+                            s.onload = () =>
+                                window.AliOS
+                                    ? resolve(window.AliOS)
+                                    : reject(new Error("start"));
+                            s.onerror = () => reject(new Error("load"));
+                            document.head.appendChild(s);
+                        };
+                        apps.onerror = () => reject(new Error("load"));
+                        document.head.appendChild(apps);
+                    };
+                    jam.onerror = () => reject(new Error("load"));
+                    document.head.appendChild(jam);
                 };
-                apps.onerror = () => reject(new Error("load"));
-                document.head.appendChild(apps);
+                jamCss.onerror = () => reject(new Error("load"));
+                document.head.appendChild(jamCss);
             };
             css.onerror = () => reject(new Error("load"));
             document.head.appendChild(css);
@@ -4254,6 +4271,38 @@
                     '<span class="e">AliOS did not load.</span> Refresh and try <span class="b">startx</span> again.',
                 );
             });
+    }
+    function playSixJam(fromTty) {
+        const openGame = () => {
+            let tries = 0;
+            const wait = () => {
+                if (
+                    window.AliOS &&
+                    AliOS.running() &&
+                    (document.body.classList.contains("alios-desk") ||
+                        document.body.classList.contains("alios-mini"))
+                ) {
+                    AliOS.open("sixjam");
+                    return;
+                }
+                if (++tries < 80) setTimeout(wait, 70);
+            };
+            wait();
+        };
+        if (editing) {
+            if (fromTty)
+                print(
+                    '<span class="a">Close the editor before playing 6ix Jam.</span>',
+                );
+            return;
+        }
+        if (document.body.classList.contains("alios")) {
+            if (fromTty) closeTTY();
+            if (window.AliOS) AliOS.open("sixjam");
+            return;
+        }
+        bootAliOS(fromTty);
+        openGame();
     }
     function reboot() {
         print(
@@ -4395,6 +4444,8 @@ ${E(C.music.body)}
 Type <span class="b">play</span> to hear my name, <span class="b">play 404</span> for a joke, or <span class="b">studio</span> to write your own.`),
         play: (a, raw) => {
             if (a === "echo" || a === "echo-game") return startEchoGame();
+            if (a === "game" || a === "6ixjam" || a === "6ix jam")
+                return playSixJam(true);
             if (a) {
                 if (!playByName(a))
                     print(
@@ -4553,6 +4604,8 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
         },
         clear: () => (out.innerHTML = ""),
         startx: () => bootAliOS(true),
+        game: () => playSixJam(true),
+        "6ixjam": () => playSixJam(true),
         logout: () => {
             if (document.body.classList.contains("alios")) {
                 dispatchEvent(new Event("alios:logout"));
@@ -4652,6 +4705,11 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
         if (e.target.closest("[data-startx]")) {
             e.preventDefault();
             bootAliOS(false);
+            return;
+        }
+        if (e.target.closest("[data-play-sixjam]")) {
+            e.preventDefault();
+            playSixJam(false);
             return;
         }
         if (editing && e.target.closest("#home, #studioTop, #studioHero"))
