@@ -12,7 +12,7 @@
     { id: "experience", title: "Experience", mark: "Ex", w: 820, h: 540 },
     { id: "terminal", title: "Terminal", mark: ">_", w: 760, h: 500 },
     { id: "studio", title: "Studio", mark: "♪", w: 960, h: 660 },
-    { id: "piano", title: "Piano", mark: "Kb", w: 860, h: 560 },
+    { id: "piano", title: "Piano", mark: "Kb", w: 860, h: 700 },
     { id: "about", title: "About", mark: "An", w: 560, h: 500 },
     { id: "resume", title: "Résumé", mark: "Cv", w: 720, h: 640 },
     { id: "trophies", title: "Trophies", mark: "★", w: 680, h: 500 },
@@ -883,6 +883,11 @@
     if (!on) return;
     open("piano");
     setTimeout(() => { if (window.EchoGame) EchoGame.start(); }, 40);
+  });
+  addEventListener("alios:ear", () => {
+    if (!on) return;
+    open("piano");
+    setTimeout(() => { if (window.EarTrainer) EarTrainer.start(); }, 40);
   });
   addEventListener("alios:crt", (e) => {
     if (window.Crt) window.Crt.set(e.detail);

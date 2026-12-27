@@ -200,6 +200,7 @@ His hair, skin, jacket, glasses and beard can be changed from the editor (`C.min
 │   ├── eggs.js           unlocks for themes, the name in notes, and watching Mini Ali
 │   ├── konami.js         developer mode
 │   ├── echo.js           Simon on five keys, C to G
+│   ├── eartrainer.js     name intervals, chords and seventh chords by ear
 │   ├── mergify.js        order-merge pipeline (loaded on play)
 │   ├── mergify-card.js   play button, teaser, `run mergify`
 │   ├── alios.js          AliOS desktop and window manager (loaded on boot)
@@ -299,6 +300,7 @@ A small toast and a short chime mark the unlock, and a count sits in the corner 
 
 - `startx` or **boot AliOS** opens a desktop. Under 900px wide or 640px tall it opens a phone home screen instead, with the same apps full screen. `logout`, `exit` or **log out** returns to the page. `shutdown` and `reboot` play the boot chime. The Mergify demo plays in the Mergify window. Settings can turn the CRT look down
 - `play echo` or the **echo** button is Simon on five keys, C D E F G. It works on the page and inside AliOS
+- `play ear`, `ear`, or the **ear** button is an ear trainer for intervals, triads and seventh chords. It shares the piano with Echo
 - `sudo reboot` in the terminal plays a boot chime written for the site
 - `sudo hire ali`
 - `signature` plays the notes hidden in my name: **A · E · G · H** (H is B in German notation). Playing those four notes yourself on the piano is its own trophy
@@ -307,6 +309,7 @@ A small toast and a short chime mark the unlock, and a count sits in the corner 
 - Open the console. `hire()` leaves my email. `miniAli.wave()` and `miniAli.do('music')` (also `'pushups'` and `'coding'`) poke the pixel
 - The Konami code (↑ ↑ ↓ ↓ ← → ← → B A) turns on developer mode
 - `play echo` or `echo-game`, or the **echo** button by the piano: Simon on C D E F G. Keys `A S D F G` or `1`–`5`. The same game opens inside AliOS
+- `play ear`, `ear` or `ear-trainer`, or the **ear** button by the piano: name intervals, triads and seventh chords. Keys `1`–`6`, `R` to replay, `Esc` to stop. Echo and Ear Trainer take turns on the same piano, including inside AliOS
 - **Play the pipeline** on the BarAI card, or `run mergify`: five orders, two from the same address, one label saved. Staying to the end is a trophy
 - A missing URL is a small playable room. **Play the lost notes** and he finds his way back
 

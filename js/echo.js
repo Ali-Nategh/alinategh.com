@@ -160,6 +160,9 @@
       if (tries < 12) setTimeout(() => start(tries + 1), 200);
       return;
     }
+    if (window.EarTrainer) EarTrainer.stop();
+    const earBar = document.getElementById("earGame");
+    if (earBar) earBar.hidden = true;
     token += 1;
     seq = [];
     pos = 0;
@@ -182,6 +185,11 @@
     setPiano(false);
     status(score ? "Stopped. Score " + score + ". Best " + Math.max(best(), score) + "." : "Stopped.");
     paint();
+  }
+  function hide() {
+    stop();
+    if (bar) bar.hidden = true;
+    setPiano(false);
   }
 
   function playing() {
@@ -216,9 +224,10 @@
 
   addEventListener("keydown", (e) => {
     if (!playing() && phase !== "over") return;
+    if (window.EarTrainer && EarTrainer.playing()) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
-    if (t && (t.closest && t.closest("input, textarea, select") || t.isContentEditable)) return;
+    if (t && (t.closest && t.closest("input, textarea, select, #tty") || t.isContentEditable)) return;
     const midi = BY_KEY[String(e.key || "").toLowerCase()];
     if (!midi) return;
     e.preventDefault();
@@ -240,6 +249,7 @@
   window.EchoGame = {
     start,
     stop,
+    hide,
     playing,
     keys: KEYS.map((k) => k.midi),
   };

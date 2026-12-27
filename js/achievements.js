@@ -158,6 +158,9 @@
     ["echo-name", "Echo: the name", "Repeat his name back to the piano."],
     ["echo-eight", "Echo: eight", "Stay with the echo a little longer."],
     ["echo-twelve", "Echo: encore", "Twelve notes, and you are still with it."],
+    ["ear-five", "Ear trainer: five", "Name five in a row by ear."],
+    ["ear-sevenths", "Seventh heaven", "Stay with the seventh chords."],
+    ["ear-ten", "Ear trainer: ten", "Ten correct answers, still listening."],
     ["mergify-watch", "One less label", "Let the five orders finish merging."],
   ].forEach(([id, name, hint]) => register({ id, name, hint }));
 

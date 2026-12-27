@@ -1061,7 +1061,7 @@
       <div class="piano-box">
         <div class="piano-head"><span>~/piano · C4–G5</span><span class="note-read" id="noteRead" aria-live="polite">—</span></div>
         <div class="piano" id="homePiano" aria-label="Playable piano keyboard"></div>
-        <div class="piano-actions"><button class="btn claret" type="button" id="riff">${T("music.phraseLabel")}</button><button class="btn" type="button" id="echoLaunch" title="Simon on five keys, C to G">echo</button><span class="name-notes" id="nameNotes" aria-hidden="true">${nameNotesHTML()}</span></div>
+        <div class="piano-actions"><button class="btn claret" type="button" id="riff">${T("music.phraseLabel")}</button><button class="btn" type="button" id="echoLaunch" title="Simon on five keys, C to G">echo</button><button class="btn" type="button" id="earLaunch" title="Name intervals, chords and seventh chords by ear">ear</button><span class="name-notes" id="nameNotes" aria-hidden="true">${nameNotesHTML()}</span></div>
         ${T("music.phraseHint", "p", "hint")}
         <p class="hint">Click, tap or drag across the keys. On a keyboard, use <kbd>A</kbd>–<kbd>'</kbd> for white keys and <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> for black keys.</p>
       </div>
@@ -1794,7 +1794,7 @@
         const p = $("#homePiano");
         if (p && p._light) p._light("h" + m);
         const nr = $("#noteRead");
-        if (nr && source !== "echo") nr.textContent = noteName(m);
+        if (nr && source !== "echo" && source !== "ear") nr.textContent = noteName(m);
         dispatchEvent(
             new CustomEvent("piano:note", {
                 detail: {midi: m, source: source || "user"},
@@ -3310,7 +3310,7 @@
             )
                 return;
             const a = e.target.closest(
-                "a, [data-open-tty], [data-copy-email], #riff, #echoLaunch",
+                "a, [data-open-tty], [data-copy-email], #riff, #echoLaunch, #earLaunch",
             );
             if (a) {
                 e.preventDefault();
@@ -4189,6 +4189,7 @@
         ["sudo", "reboot · hire " + C.site.first.toLowerCase()],
         ["trophies", "what you've found on this site"],
         ["echo-game", "Simon on the piano, starting with my name"],
+        ["ear-trainer", "name intervals, chords and seventh chords by ear"],
         ["run", "run mergify — watch five orders become one shipment"],
         ["startx", "boot AliOS on a large screen"],
         ["logout", "leave AliOS"],
@@ -4395,6 +4396,7 @@ ${E(C.music.body)}
 Type <span class="b">play</span> to hear my name, <span class="b">play 404</span> for a joke, or <span class="b">studio</span> to write your own.`),
         play: (a, raw) => {
             if (a === "echo" || a === "echo-game") return startEchoGame();
+            if (a === "ear" || a === "ear-trainer") return startEarTrainer();
             if (a) {
                 if (!playByName(a))
                     print(
@@ -4531,6 +4533,8 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
                     : "trophies are not loaded.",
             ),
         "echo-game": () => startEchoGame(),
+        ear: () => startEarTrainer(),
+        "ear-trainer": () => startEarTrainer(),
         run: (a) => {
             const what = String(a || "")
                 .trim()
@@ -4620,6 +4624,23 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
                 });
         }
         setTimeout(() => window.EchoGame && EchoGame.start(), 320);
+    }
+    function startEarTrainer() {
+        if (document.body.classList.contains("alios")) {
+            dispatchEvent(new CustomEvent("alios:ear"));
+            return;
+        }
+        closeTTY();
+        if (location.hash === "#studio") location.hash = "music";
+        else {
+            const el = document.getElementById("music");
+            if (el)
+                el.scrollIntoView({
+                    behavior: reduce ? "auto" : "smooth",
+                    block: "center",
+                });
+        }
+        setTimeout(() => window.EarTrainer && EarTrainer.start(), 320);
     }
     function openTTY() {
         if (document.body.classList.contains("alios")) {
