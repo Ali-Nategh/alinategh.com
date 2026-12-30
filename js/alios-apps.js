@@ -567,6 +567,14 @@
     return () => { dead = true; clearInterval(timer); };
   }
 
+  function mountBeats(body) {
+    if (!window.BeatMaker) {
+      empty(body, "The beat maker did not load.");
+      return () => {};
+    }
+    return BeatMaker.mount(body);
+  }
+
   window.AliOSApps = {
     mount(id, body, ctx) {
       if (id.startsWith("proj:")) return mountProject(id.slice(5), body, ctx);
@@ -578,6 +586,7 @@
         trophies: mountTrophies,
         settings: mountSettings,
         monitor: mountMonitor,
+        beats: mountBeats,
       }[id];
       if (!fn) {
         empty(body, "This app is not installed.");

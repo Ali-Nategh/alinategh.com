@@ -162,6 +162,8 @@
     ["ear-sevenths", "Seventh heaven", "Stay with the seventh chords."],
     ["ear-ten", "Ear trainer: ten", "Ten correct answers, still listening."],
     ["mergify-watch", "One less label", "Let the five orders finish merging."],
+    ["beats-play", "First groove", "Press Play on the beat maker."],
+    ["beats-share", "Pass the aux", "Copy a share link for a pattern."],
   ].forEach(([id, name, hint]) => register({ id, name, hint }));
 
   window.Achievements = {
