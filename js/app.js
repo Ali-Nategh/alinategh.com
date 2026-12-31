@@ -1468,6 +1468,10 @@
         vY += 0.01;
         dispatchEvent(new Event("music:note"));
     }; // bitnotes.js listens
+    const groovePulse = (amt = 0.2) => {
+        energy = Math.min(1.3, energy + amt);
+        vY += amt >= 0.4 ? 0.008 : 0.002;
+    };
 
     /* =====================================================================
    AUDIO — five synth voices shared by the home piano and the studio
@@ -1500,6 +1504,42 @@
         if (ac.state === "suspended") ac.resume();
         return ac;
     }
+    /* Shared audio clock for the studio score and the Beat Maker. Both engines
+       read currentTime from this context so a loop cannot drift against the groove. */
+    const SiteClock = {
+        origin: 0,
+        bpm: 96,
+        live: false,
+        quarter() {
+            return 60 / this.bpm;
+        },
+        rebase(at, bpm) {
+            const next = Math.max(1, +bpm || this.bpm);
+            if (this.live) {
+                const quarters = (at - this.origin) / this.quarter();
+                this.origin = at - quarters * (60 / next);
+            } else {
+                this.origin = at;
+            }
+            this.bpm = next;
+            this.live = true;
+        },
+        start(at, bpm) {
+            this.origin = at;
+            this.bpm = Math.max(1, +bpm || 96);
+            this.live = true;
+        },
+        stopIfIdle() {
+            const scoreOn = !!play;
+            const beatsOn = window.BeatMaker && BeatMaker.playing();
+            if (!scoreOn && !beatsOn) this.live = false;
+        },
+    };
+    window.SiteAudio = {
+        context: audio,
+        pulse: groovePulse,
+    };
+    window.SiteClock = SiteClock;
     const freq = (m) => 440 * Math.pow(2, (m - 69) / 12);
     function env(g, t0, peak, a, hold, rel) {
         g.gain.setValueAtTime(0, t0);
@@ -2156,6 +2196,11 @@
         $("#sTempoRead").textContent = sheet.tempo;
         $("#sTempoMeta").textContent = sheet.tempo;
         $("#sTime").value = sheet.time;
+        const lead = $("#sTempoLead");
+        if (lead) {
+            const together = !!(play && window.BeatMaker && BeatMaker.playing());
+            lead.hidden = !together;
+        }
     }
 
     /* ---------- edit operations ---------- */
@@ -2841,6 +2886,10 @@
         renderSheet();
         persistCurrent();
         markSheetDirty();
+        if (play && window.BeatMaker && BeatMaker.playing()) renderToolbar();
+    });
+    addEventListener("beats:transport", () => {
+        if ($("#sTempoLead")) renderToolbar();
     });
     $("#sTime").addEventListener("change", (e) => {
         sheet.time = e.target.value;
@@ -2931,42 +2980,102 @@
     };
 
     /* ---------- playback ---------- */
+    function scoreBarQuarters() {
+        const [num, den] = String(sheet.time || "4/4")
+            .split("/")
+            .map(Number);
+        return ((num || 4) * 4) / (den || 4);
+    }
+    function scoreLooping() {
+        return $("#sLoop").getAttribute("aria-pressed") === "true";
+    }
+    function scoreScheduler() {
+        if (!play || !ac) return;
+        const horizon = ac.currentTime + 0.22;
+        while (play && !play.done && play.t < horizon) {
+            if (play.idx >= sheet.notes.length) {
+                play.end = play.t;
+                if (scoreLooping() && sheet.notes.length) {
+                    play.idx = 0;
+                    play.iterStart = play.t;
+                    play.loop += 1;
+                    play.tempo = sheet.tempo;
+                    if (window.BeatMaker && BeatMaker.playing())
+                        BeatMaker.followScoreAt(play.t, play.tempo);
+                    SiteClock.rebase(play.t, play.tempo);
+                    continue;
+                }
+                play.done = true;
+                break;
+            }
+            const n = sheet.notes[play.idx],
+                spb = 60 / play.tempo,
+                dur = beatsOf(n) * spb;
+            play.times.push({i: play.idx, at: play.t, end: play.t + dur});
+            if (!n.r) {
+                playEvent(n, Math.max(0.12, dur * 0.94), play.t, play.bus);
+                play.log.push({
+                    i: play.idx,
+                    at: play.t,
+                    loop: play.loop,
+                    iterStart: play.iterStart,
+                });
+                if (play.log.length > 2400) play.log.splice(0, 800);
+            }
+            play.t += dur;
+            play.idx += 1;
+        }
+        if (play && play.times.length > 80) {
+            const cut = ac.currentTime - 0.4;
+            play.times = play.times.filter((x) => x.end >= cut);
+        }
+    }
     function startPlay(from) {
         if (!sheet.notes.length) {
             toast("Add a few notes first");
             return;
         }
+        if (play) stopPlay();
         audio();
-        const spb = 60 / sheet.tempo,
-            start =
-                from != null
-                    ? from
-                    : sel >= 0 && sel < sheet.notes.length - 1
-                      ? sel
-                      : 0;
+        const start =
+            from != null
+                ? from
+                : sel >= 0 && sel < sheet.notes.length - 1
+                  ? sel
+                  : 0;
         const bus = ac.createGain();
         bus.gain.value = 1;
         bus.connect(master);
-        const t0 = ac.currentTime + 0.08,
-            times = [];
-        let t = 0;
-        for (let i = start; i < sheet.notes.length; i++) {
-            const n = sheet.notes[i],
-                dur = beatsOf(n) * spb;
-            times.push({i, at: t0 + t, end: t0 + t + dur});
-            if (!n.r) playEvent(n, Math.max(0.12, dur * 0.94), t0 + t, bus);
-            t += dur;
-        }
+        const beatsOn = window.BeatMaker && BeatMaker.playing();
+        const t0 = beatsOn
+            ? BeatMaker.nextBarTime()
+            : ac.currentTime + 0.08;
+        if (beatsOn) BeatMaker.followScoreAt(t0, sheet.tempo);
+        if (!SiteClock.live || beatsOn) SiteClock.start(t0, sheet.tempo);
+        else SiteClock.rebase(t0, sheet.tempo);
         play = {
             bus,
-            times,
-            end: t0 + t,
+            times: [],
+            log: [],
+            end: t0,
             cur: -1,
             title: sheet.title || "Untitled",
+            idx: start,
+            start,
+            t: t0,
+            iterStart: t0,
+            tempo: sheet.tempo,
+            loop: 0,
+            done: false,
+            sched: 0,
+            raf: 0,
         };
+        play.sched = setInterval(scoreScheduler, 25);
+        scoreScheduler();
         renderToolbar();
         renderSheet();
         updateNowPlaying();
+        dispatchEvent(new Event("studio:score"));
         const tick = () => {
             if (!play) return;
             const now = ac.currentTime,
@@ -2994,11 +3103,8 @@
                     }
                 }
             }
-            if (now >= play.end + 0.05) {
-                const loop =
-                    $("#sLoop").getAttribute("aria-pressed") === "true";
+            if (play.done && now >= play.end + 0.02) {
                 stopPlay(true);
-                if (loop) startPlay(0);
                 return;
             }
             play.raf = requestAnimationFrame(tick);
@@ -3009,6 +3115,7 @@
         if (!play) return;
         const b = play.bus;
         cancelAnimationFrame(play.raf);
+        clearInterval(play.sched);
         if (!natural) {
             b.gain.setTargetAtTime(0, ac.currentTime, 0.03);
         }
@@ -3022,9 +3129,12 @@
         );
         play = null;
         $("#sSaved").textContent = "";
+        if (window.BeatMaker && BeatMaker.playing()) BeatMaker.releaseScore();
+        SiteClock.stopIfIdle();
         renderSheet();
         renderToolbar();
         updateNowPlaying();
+        dispatchEvent(new Event("studio:score"));
     }
     /* a small "now playing" pill, so a sheet can keep playing while you look around the home page */
     const nowPlaying = document.createElement("div");
@@ -5173,5 +5283,46 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
         kick();
         syncCrt();
     });
+    window.StudioScore = {
+        playing: () => !!play,
+        tempo: () => (play ? play.tempo : sheet.tempo),
+        sheetTempo: () => sheet.tempo,
+        time: () => sheet.time,
+        barQuarters: scoreBarQuarters,
+        nextBarTime() {
+            const ctx = audio();
+            if (!play) return ctx.currentTime + 0.08;
+            const barDur = scoreBarQuarters() * (60 / play.tempo);
+            const lead = ctx.currentTime + 0.14;
+            let t = play.iterStart;
+            if (!(barDur > 0)) return lead;
+            while (t < lead) t += barDur;
+            return t;
+        },
+        debug() {
+            return play
+                ? {
+                      playing: true,
+                      tempo: play.tempo,
+                      time: sheet.time,
+                      loop: play.loop,
+                      end: play.end,
+                      sched: !!play.sched,
+                      notes: play.log.slice(),
+                      context: ac ? ac.state : "none",
+                      currentTime: ac ? ac.currentTime : 0,
+                  }
+                : {
+                      playing: false,
+                      tempo: sheet.tempo,
+                      time: sheet.time,
+                      sched: false,
+                      notes: [],
+                      context: ac ? ac.state : "none",
+                      currentTime: ac ? ac.currentTime : 0,
+                  };
+        },
+    };
+
     route();
 })();

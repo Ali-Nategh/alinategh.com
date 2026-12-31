@@ -83,6 +83,12 @@
   const noteQueue = [];
   const live = [];
   let scheduled = 0;
+  let followScore = false;
+  let followBpm = 0;
+  let pendingFollow = null;
+  let pendingRelease = 0;
+  const stepLog = [];
+  const hitQueue = [];
   let overlay = null;
   let lastFocus = null;
   let saveTimer = 0;
@@ -325,10 +331,16 @@
   }
 
   function ensureAudio() {
+    const shared = window.SiteAudio && typeof SiteAudio.context === "function"
+      ? SiteAudio.context()
+      : null;
+    if (shared) ac = shared;
     if (!ac) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       ac = new Ctx();
+    }
+    if (!master || master.context !== ac) {
       master = ac.createGain();
       master.gain.value = 0.72;
       const comp = ac.createDynamicsCompressor();
@@ -482,30 +494,86 @@
     track(o2, end + 0.02);
   }
 
+  function scoreLeading() {
+    return !!(followScore || pendingFollow);
+  }
+  function activeBpm() {
+    if (pendingFollow) return pendingFollow.bpm;
+    return followScore && followBpm ? followBpm : pattern.bpm;
+  }
   function stepDur() {
-    return 60 / pattern.bpm / 4;
+    return 60 / activeBpm() / 4;
   }
   function stepTime(step, base) {
     const dur = stepDur();
     const swung = step % 2 === 1 ? pattern.swing * dur : 0;
     return base + swung;
   }
+  function queueHit(time, amt) {
+    hitQueue.push({ time, amt });
+  }
   function scheduleStep(step, time) {
     const t = stepTime(step, time);
-    if (!pattern.mute.kick && pattern.kick[step]) playKick(t);
-    if (!pattern.mute.snare && pattern.snare[step]) playSnare(t);
-    if (!pattern.mute.hat && pattern.hat[step]) playHat(t);
-    if (!pattern.mute.clap && pattern.clap[step]) playClap(t);
-    if (!pattern.mute.bass && pattern.bass[step]) playBass(t, pattern.bass[step]);
+    if (!pattern.mute.kick && pattern.kick[step]) {
+      playKick(t);
+      queueHit(t, 0.62);
+    }
+    if (!pattern.mute.snare && pattern.snare[step]) {
+      playSnare(t);
+      queueHit(t, 0.22);
+    }
+    if (!pattern.mute.hat && pattern.hat[step]) {
+      playHat(t);
+      queueHit(t, 0.11);
+    }
+    if (!pattern.mute.clap && pattern.clap[step]) {
+      playClap(t);
+      queueHit(t, 0.2);
+    }
+    if (!pattern.mute.bass && pattern.bass[step]) {
+      playBass(t, pattern.bass[step]);
+      queueHit(t, 0.48);
+    }
     noteQueue.push({ step, time: t });
+    stepLog.push({ step, time: t, grid: time, bpm: activeBpm() });
+    if (stepLog.length > 800) stepLog.splice(0, 240);
+  }
+  function applyPendingTempo() {
+    if (pendingFollow && nextTime + 1e-4 >= pendingFollow.at) {
+      followScore = true;
+      followBpm = pendingFollow.bpm;
+      if (window.SiteClock) SiteClock.rebase(pendingFollow.at, followBpm);
+      pendingFollow = null;
+      pendingRelease = 0;
+      paintAll();
+      dispatchEvent(new Event("beats:transport"));
+    }
+    if (pendingRelease && nextTime + 1e-4 >= pendingRelease) {
+      followScore = false;
+      followBpm = 0;
+      if (window.SiteClock) SiteClock.rebase(pendingRelease, pattern.bpm);
+      pendingRelease = 0;
+      paintAll();
+      dispatchEvent(new Event("beats:transport"));
+    }
   }
   function scheduler() {
     if (!playing || !ac) return;
     const horizon = ac.currentTime + 0.12;
     while (nextTime < horizon) {
+      applyPendingTempo();
       scheduleStep(nextStep, nextTime);
       nextTime += stepDur();
       nextStep = (nextStep + 1) % STEPS;
+    }
+  }
+  function flushHits(now) {
+    if (!(window.SiteAudio && SiteAudio.pulse)) {
+      hitQueue.length = 0;
+      return;
+    }
+    while (hitQueue.length && hitQueue[0].time <= now + 0.012) {
+      SiteAudio.pulse(hitQueue.shift().amt);
     }
   }
   function draw() {
@@ -514,8 +582,47 @@
     while (noteQueue.length && noteQueue[0].time <= now + 0.01) {
       visualStep = noteQueue.shift().step;
     }
+    flushHits(now);
     paintPlayhead();
     raf = requestAnimationFrame(draw);
+  }
+  function nextBarTime() {
+    if (!ac) ensureAudio();
+    if (!playing || !ac) return (ac ? ac.currentTime : 0) + 0.06;
+    const lead = ac.currentTime + 0.14;
+    let t = nextTime;
+    let s = nextStep;
+    let guard = 0;
+    while ((s !== 0 || t < lead) && guard < 64) {
+      t += stepDur();
+      s = (s + 1) % STEPS;
+      guard += 1;
+      if (s === 0 && t >= lead) break;
+    }
+    return t;
+  }
+  function followScoreAt(at, bpm) {
+    const next = Math.max(1, Math.round(+bpm || pattern.bpm));
+    if (!playing) {
+      followScore = true;
+      followBpm = next;
+      return;
+    }
+    pendingFollow = { at, bpm: next };
+    pendingRelease = 0;
+  }
+  function releaseScore() {
+    if (!playing) {
+      followScore = false;
+      followBpm = 0;
+      pendingFollow = null;
+      pendingRelease = 0;
+      return;
+    }
+    pendingFollow = null;
+    pendingRelease = nextBarTime();
+    paintAll();
+    dispatchEvent(new Event("beats:transport"));
   }
   function hush() {
     live.splice(0).forEach((n) => {
@@ -528,14 +635,31 @@
     unlock();
     playing = true;
     nextStep = 0;
-    nextTime = ac.currentTime + 0.06;
     visualStep = -1;
     noteQueue.length = 0;
+    hitQueue.length = 0;
+    stepLog.length = 0;
+    pendingFollow = null;
+    pendingRelease = 0;
+    const scoreOn = window.StudioScore && StudioScore.playing();
+    if (scoreOn) {
+      followScore = true;
+      followBpm = StudioScore.tempo();
+      nextTime = StudioScore.nextBarTime();
+      if (window.SiteClock) SiteClock.rebase(nextTime, followBpm);
+    } else {
+      followScore = false;
+      followBpm = 0;
+      nextTime = ac.currentTime + 0.06;
+      if (window.SiteClock) SiteClock.start(nextTime, pattern.bpm);
+    }
     scheduler();
+    if (schedTimer) clearInterval(schedTimer);
     schedTimer = setInterval(scheduler, 25);
     raf = requestAnimationFrame(draw);
     if (window.Achievements) Achievements.unlock("beats-play");
     paintAll();
+    dispatchEvent(new Event("beats:transport"));
   }
   function stop() {
     playing = false;
@@ -544,9 +668,16 @@
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     noteQueue.length = 0;
+    hitQueue.length = 0;
     visualStep = -1;
+    followScore = false;
+    followBpm = 0;
+    pendingFollow = null;
+    pendingRelease = 0;
     hush();
+    if (window.SiteClock) SiteClock.stopIfIdle();
     paintAll();
+    dispatchEvent(new Event("beats:transport"));
   }
   function togglePlay() {
     if (playing) stop();
@@ -612,23 +743,28 @@
           '<p class="bm-status" data-status aria-live="polite">Press Play. The default groove is already loaded.</p>' +
         "</div>" +
         '<div class="bm-transport" role="toolbar" aria-label="Beat maker transport">' +
-          '<button type="button" class="bm-btn bm-play" data-act="play" aria-pressed="false">Play</button>' +
-          '<label class="bm-field">BPM <input data-bpm type="range" min="60" max="180" step="1" /><output data-bpm-out></output></label>' +
-          '<label class="bm-field">Swing <input data-swing type="range" min="0" max="60" step="1" /><output data-swing-out></output></label>' +
-          '<label class="bm-field">Key <select data-key>' +
-            KEYS.map((k) => '<option value="' + k.id + '">' + (k.id === "free" ? "Free" : k.id) + "</option>").join("") +
-          "</select></label>" +
-          '<div class="bm-modes" role="group" aria-label="Bass note mode">' +
-            '<button type="button" class="bm-btn" data-mode="triad" aria-pressed="true">Triad</button>' +
-            '<button type="button" class="bm-btn" data-mode="custom" aria-pressed="false">Custom</button>' +
+          '<div class="bm-transport-tools">' +
+            '<button type="button" class="bm-btn bm-play" data-act="play" aria-pressed="false">Play</button>' +
+            '<label class="bm-field">BPM <input data-bpm type="range" min="60" max="180" step="1" /><output data-bpm-out></output></label>' +
+            '<span class="bm-follow" data-follow hidden>score tempo</span>' +
+            '<label class="bm-field">Swing <input data-swing type="range" min="0" max="60" step="1" /><output data-swing-out></output></label>' +
+            '<label class="bm-field">Key <select data-key>' +
+              KEYS.map((k) => '<option value="' + k.id + '">' + (k.id === "free" ? "Free" : k.id) + "</option>").join("") +
+            "</select></label>" +
+            '<div class="bm-modes" role="group" aria-label="Bass note mode">' +
+              '<button type="button" class="bm-btn" data-mode="triad" aria-pressed="true">Triad</button>' +
+              '<button type="button" class="bm-btn" data-mode="custom" aria-pressed="false">Custom</button>' +
+            "</div>" +
+            '<label class="bm-field">Preset <select data-preset><option value="">Custom</option>' +
+              Object.keys(PRESETS).map((id) => '<option value="' + id + '">' + PRESETS[id].name + "</option>").join("") +
+            "</select></label>" +
           "</div>" +
-          '<p class="bm-scale" data-scale></p>' +
-          '<label class="bm-field">Preset <select data-preset><option value="">Custom</option>' +
-            Object.keys(PRESETS).map((id) => '<option value="' + id + '">' + PRESETS[id].name + "</option>").join("") +
-          "</select></label>" +
-          '<button type="button" class="bm-btn" data-act="clear">Clear</button>' +
-          '<button type="button" class="bm-btn" data-act="share">Share</button>' +
+          '<div class="bm-transport-actions">' +
+            '<button type="button" class="bm-btn" data-act="clear">Clear</button>' +
+            '<button type="button" class="bm-btn" data-act="share">Share</button>' +
+          "</div>" +
         "</div>" +
+        '<p class="bm-scale" data-scale></p>' +
         '<div class="bm-pager" data-pager hidden>' +
           '<button type="button" class="bm-btn" data-act="page" data-page="0">Steps 1–8</button>' +
           '<button type="button" class="bm-btn" data-act="page" data-page="1">Steps 9–16</button>' +
@@ -699,8 +835,13 @@
     });
     root.querySelector("[data-act=share]").addEventListener("click", () => share(root));
     root.querySelector("[data-bpm]").addEventListener("input", (e) => {
+      if (scoreLeading()) {
+        paintControls(root);
+        return;
+      }
       pattern.bpm = Math.round(clamp(e.target.value, 60, 180));
       persist();
+      if (playing && window.SiteClock) SiteClock.rebase(ac.currentTime, pattern.bpm);
       paintControls(root);
     });
     root.querySelector("[data-swing]").addEventListener("input", (e) => {
@@ -818,8 +959,14 @@
     }
     const bpm = root.querySelector("[data-bpm]");
     const bpmOut = root.querySelector("[data-bpm-out]");
-    if (bpm) bpm.value = String(pattern.bpm);
-    if (bpmOut) bpmOut.textContent = String(pattern.bpm);
+    const shownBpm = activeBpm();
+    if (bpm) {
+      bpm.value = String(Math.min(180, Math.max(60, shownBpm)));
+      bpm.disabled = scoreLeading();
+    }
+    if (bpmOut) bpmOut.textContent = String(shownBpm);
+    const follow = root.querySelector("[data-follow]");
+    if (follow) follow.hidden = !scoreLeading();
     const swing = root.querySelector("[data-swing]");
     const swingOut = root.querySelector("[data-swing-out]");
     if (swing) swing.value = String(Math.round(pattern.swing * 100));
@@ -858,8 +1005,11 @@
     const preset = root.querySelector("[data-preset]");
     if (preset) preset.value = currentPreset();
     const st = root.querySelector("[data-status]");
-    if (st && playing) st.textContent = "Playing at " + pattern.bpm + " BPM.";
-    else if (st && !playing && /^Playing /.test(st.textContent)) st.textContent = "Stopped.";
+    if (st && playing) {
+      st.textContent = scoreLeading()
+        ? "Playing with the score at " + activeBpm() + " BPM. The score tempo is in charge."
+        : "Playing at " + pattern.bpm + " BPM.";
+    } else if (st && !playing && /^Playing /.test(st.textContent)) st.textContent = "Stopped.";
   }
   function paintGrid(root) {
     const grid = root.querySelector("[data-grid]");
@@ -1070,6 +1220,9 @@
   addEventListener("hashchange", () => {
     if (location.hash === "#studio") mountInline();
   });
+  addEventListener("studio:score", () => {
+    if (playing) paintAll();
+  });
 
   if (window.Achievements) {
     Achievements.register({ id: "beats-play", name: "First groove", hint: "Press Play on the beat maker." });
@@ -1087,6 +1240,9 @@
     encode: () => encode(pattern),
     decode,
     load(data) { apply(data); },
+    nextBarTime,
+    followScoreAt,
+    releaseScore,
     debug() {
       return {
         playing,
@@ -1097,6 +1253,10 @@
         views: views.size,
         timers: !!schedTimer,
         inline: inlineMounted,
+        bpm: activeBpm(),
+        followScore: scoreLeading(),
+        sharedContext: !!(window.SiteAudio && ac && SiteAudio.context && SiteAudio.context() === ac),
+        steps: stepLog.slice(),
       };
     },
   };
