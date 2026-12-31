@@ -13,7 +13,7 @@
     { id: "terminal", title: "Terminal", mark: ">_", w: 760, h: 500 },
     { id: "studio", title: "Studio", mark: "♪", w: 960, h: 660 },
     { id: "piano", title: "Piano", mark: "Kb", w: 860, h: 700 },
-    { id: "beats", title: "Beats", mark: "Bt", w: 940, h: 548 },
+    { id: "beats", title: "Beats", mark: "Bt", w: 940, h: 660 },
     { id: "about", title: "About", mark: "An", w: 560, h: 500 },
     { id: "resume", title: "Résumé", mark: "Cv", w: 720, h: 640 },
     { id: "trophies", title: "Trophies", mark: "★", w: 680, h: 500 },
@@ -901,5 +901,25 @@
     paintCrtRadios(level);
   });
 
-  window.AliOS = { boot, logout, shutdown, reboot, open, running: () => on };
+  function fitWindow(id) {
+    const w = windows.get(id);
+    if (!w || w.dead || miniOn || w.el.hidden) return;
+    if (w.el.classList.contains("is-max")) return;
+    const body = w.el.querySelector(".os-body");
+    if (!body) return;
+    const extra = body.scrollHeight - body.clientHeight;
+    if (extra <= 1) return;
+    const lh = layer.clientHeight;
+    const maxH = Math.max(160, lh - 16);
+    const h = Math.min(maxH, w.el.offsetHeight + extra);
+    let y = parseFloat(w.el.style.top) || 0;
+    if (y + h > lh - 8) y = Math.max(8, lh - 8 - h);
+    w.el.style.height = h + "px";
+    w.el.style.top = y + "px";
+    w.restored.h = h;
+    w.restored.y = y;
+    remember(w);
+  }
+
+  window.AliOS = { boot, logout, shutdown, reboot, open, running: () => on, fitWindow };
 })();

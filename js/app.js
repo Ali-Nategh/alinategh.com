@@ -4190,7 +4190,7 @@
         ["trophies", "what you've found on this site"],
         ["echo-game", "Simon on the piano, starting with my name"],
         ["ear-trainer", "name intervals, chords and seventh chords by ear"],
-        ["beats", "open the 16-step beat maker"],
+        ["beats", "open the 16-step beat maker on the studio page"],
         ["run", "run mergify — watch five orders become one shipment"],
         ["startx", "boot AliOS on a large screen"],
         ["logout", "leave AliOS"],
@@ -4800,6 +4800,7 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
         held.delete(e.code);
     });
     function studioKey(e) {
+        if (e.target && e.target.closest && e.target.closest("#beatsStudio")) return;
         const k = e.key,
             cur = curEvent(),
             ap = activePitch();

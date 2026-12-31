@@ -303,7 +303,7 @@ A small toast and a short chime mark the unlock, and a count sits in the corner 
 - `startx` or **boot AliOS** opens a desktop. Under 900px wide or 640px tall it opens a phone home screen instead, with the same apps full screen. `logout`, `exit` or **log out** returns to the page. `shutdown` and `reboot` play the boot chime. The Mergify demo plays in the Mergify window. Settings can turn the CRT look down
 - `play echo` or the **echo** button is Simon on five keys, C D E F G. It works on the page and inside AliOS
 - `play ear`, `ear`, or the **ear** button is an ear trainer for intervals, triads and seventh chords. It shares the piano with Echo
-- `beats` or `play beats`, the **beats** button in Studio, or the AliOS **Beats** app opens a 16-step sequencer
+- `beats` or `play beats`, the **beats** button in Studio, or the AliOS **Beats** app opens a 16-step sequencer. On the Studio page it sits under the staff.
 - `sudo reboot` in the terminal plays a boot chime written for the site
 - `sudo hire ali`
 - `signature` plays the notes hidden in my name: **A · E · G · H** (H is B in German notation). Playing those four notes yourself on the piano is its own trophy

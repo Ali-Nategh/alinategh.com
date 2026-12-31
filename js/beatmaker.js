@@ -1,6 +1,6 @@
 /* beatmaker.js — a 16-step drum machine for the studio and AliOS.
    Kick, snare, hat, clap and a bass lane, scheduled on the audio clock.
-   Launch from Studio, AliOS Beats, or the terminal (`beats`, `play beats`).
+   Inline on the Studio page, in AliOS Beats, or from the terminal (`beats`, `play beats`).
    Part of alinategh.com. Plain browser JavaScript, no build step. */
 (() => {
   "use strict";
@@ -86,6 +86,8 @@
   let overlay = null;
   let lastFocus = null;
   let saveTimer = 0;
+  let inlineMounted = false;
+  let revealTimer = 0;
 
   function clone(p) {
     return {
@@ -890,8 +892,22 @@
     paintControls(root);
     paintGrid(root);
   }
+  function fitAliOS() {
+    if (!(window.AliOS && AliOS.running && AliOS.running() && AliOS.fitWindow)) return;
+    views.forEach((host) => {
+      if (!host.isConnected) return;
+      if (!host.closest('.os-win[data-win="beats"]')) return;
+      AliOS.fitWindow("beats");
+      const body = host.closest(".os-body");
+      const picker = host.querySelector("[data-picker]");
+      if (body && picker && !picker.hidden && body.scrollHeight > body.clientHeight + 1) {
+        picker.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    });
+  }
   function paintAll() {
     views.forEach((host) => { if (host.isConnected) paintRoot(host); });
+    requestAnimationFrame(fitAliOS);
   }
 
   function mount(host) {
@@ -901,7 +917,11 @@
     views.add(host);
     bind(root);
     paintRoot(host);
-    requestAnimationFrame(() => { if (host.isConnected) paintRoot(host); });
+    requestAnimationFrame(() => {
+      if (!host.isConnected) return;
+      paintRoot(host);
+      fitAliOS();
+    });
     return () => {
       if (root._bmRo) root._bmRo.disconnect();
       views.delete(host);
@@ -913,6 +933,7 @@
   function shareUrl() {
     const url = new URL(location.href);
     url.searchParams.set("beat", encode(pattern));
+    url.hash = "studio";
     return url.toString();
   }
   async function share(root) {
@@ -977,13 +998,46 @@
   function inAliOS() {
     return document.body.classList.contains("alios") && window.AliOS && AliOS.running();
   }
+  function mountInline() {
+    const host = document.getElementById("beatsInline");
+    if (!host) return;
+    if (host.querySelector("[data-bm]")) {
+      inlineMounted = true;
+      return;
+    }
+    mount(host);
+    inlineMounted = true;
+  }
+  function revealInline() {
+    closeOverlay();
+    mountInline();
+    const go = () => {
+      const section = document.getElementById("beatsStudio");
+      if (!section) return;
+      const studio = document.getElementById("studio");
+      if (studio && studio.hidden && !inAliOS()) return;
+      section.scrollIntoView({
+        behavior: reduce() ? "auto" : "smooth",
+        block: "start",
+      });
+      const play = section.querySelector("[data-act=play]");
+      if (play) play.focus({ preventScroll: true });
+    };
+    if (!inAliOS() && location.hash !== "#studio") {
+      location.hash = "studio";
+      clearTimeout(revealTimer);
+      revealTimer = setTimeout(go, 60);
+      return;
+    }
+    requestAnimationFrame(go);
+  }
   function open() {
     if (inAliOS()) {
       closeOverlay();
       AliOS.open("beats");
       return;
     }
-    showOverlay();
+    revealInline();
   }
   function bindLaunch() {
     document.querySelectorAll("#beatsLaunch, [data-beats-launch]").forEach((btn) => {
@@ -991,7 +1045,7 @@
       btn.dataset.bmBound = "1";
       btn.addEventListener("click", (e) => {
         e.preventDefault();
-        open();
+        revealInline();
       });
     });
   }
@@ -999,13 +1053,23 @@
   addEventListener("alios:state", () => {
     if (!inAliOS()) return;
     closeOverlay();
+    mountInline();
   });
   addEventListener("alios:logout", () => {
     stop();
     closeOverlay();
   });
-  addEventListener("site:render", bindLaunch);
-  addEventListener("alios:studio", bindLaunch);
+  addEventListener("site:render", () => {
+    bindLaunch();
+    mountInline();
+  });
+  addEventListener("alios:studio", () => {
+    bindLaunch();
+    mountInline();
+  });
+  addEventListener("hashchange", () => {
+    if (location.hash === "#studio") mountInline();
+  });
 
   if (window.Achievements) {
     Achievements.register({ id: "beats-play", name: "First groove", hint: "Press Play on the beat maker." });
@@ -1015,6 +1079,7 @@
   window.BeatMaker = {
     mount,
     open,
+    reveal: revealInline,
     close: closeOverlay,
     stop,
     playing: () => playing,
@@ -1031,14 +1096,16 @@
         visualStep,
         views: views.size,
         timers: !!schedTimer,
+        inline: inlineMounted,
       };
     },
   };
 
   function boot() {
     bindLaunch();
+    mountInline();
     persist();
-    if (openedFromShare) open();
+    if (openedFromShare) revealInline();
   }
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", boot);
   else boot();

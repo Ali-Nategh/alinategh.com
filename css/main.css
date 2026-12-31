@@ -526,6 +526,7 @@ body.rebooting main{filter:brightness(.1) saturate(.3); transition:filter .6s ea
 .s-keys .wk{font-size:10px}
 .s-keys .wk.on{background:linear-gradient(#fff, var(--accent)); color:#2a1a02}
 .s-keys .bk.on{background:linear-gradient(#5a3b0a, var(--accent))}
+.beats-card{padding:clamp(18px,3vw,26px); display:grid; gap:14px; min-width:0}
 .sheets{padding:clamp(18px,3vw,26px); display:grid; gap:14px}
 .sheets-head{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
 .sheets-head h2{font:600 24px var(--display)}
