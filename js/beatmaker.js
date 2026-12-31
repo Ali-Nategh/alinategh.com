@@ -21,7 +21,9 @@
     { id: "F", midi: 41 },
     { id: "G", midi: 43 },
     { id: "A", midi: 45 },
+    { id: "free", midi: 36 },
   ];
+  const MAJOR = [0, 2, 4, 5, 7, 9, 11];
   const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
   const PRESETS = {
     hall: {
@@ -63,6 +65,10 @@
   const views = new Set();
   const pages = new WeakMap();
   let openedFromShare = false;
+  let selectedBass = 0;
+  let lastBassNote = 36;
+  let pressTimer = 0;
+  let pressHeld = false;
 
   let pattern = loadInitial();
   let playing = false;
@@ -86,6 +92,7 @@
       bpm: p.bpm,
       swing: p.swing,
       key: p.key,
+      mode: p.mode === "custom" ? "custom" : "triad",
       mute: { kick: !!p.mute.kick, snare: !!p.mute.snare, hat: !!p.mute.hat, clap: !!p.mute.clap, bass: !!p.mute.bass },
       kick: p.kick.slice(),
       snare: p.snare.slice(),
@@ -103,6 +110,7 @@
       bpm: src.bpm,
       swing: src.swing,
       key: src.key,
+      mode: "triad",
       mute: {},
       kick: bits(src.kick),
       snare: bits(src.snare),
@@ -139,6 +147,7 @@
       bpm: Math.round(clamp(src.bpm == null ? 92 : src.bpm, 60, 180)),
       swing: Math.round(clamp(src.swing == null ? 0.14 : src.swing, 0, 0.6) * 100) / 100,
       key,
+      mode: src.mode === "custom" || key === "free" ? "custom" : "triad",
       mute: {
         kick: !!mute.kick,
         snare: !!mute.snare,
@@ -159,6 +168,52 @@
   function noteLabel(m) {
     if (!m) return "";
     return NOTE_NAMES[m % 12];
+  }
+  function scaleLabel() {
+    if (pattern.key === "free") return "Free · all 12 notes";
+    return pattern.key + " major";
+  }
+  function allowedNotes() {
+    const out = [];
+    if (pattern.key === "free") {
+      for (let m = 28; m <= 55; m++) out.push(m);
+      return out;
+    }
+    const rootPc = keyMidi(pattern.key) % 12;
+    for (let m = 28; m <= 55; m++) {
+      const rel = (m - rootPc + 120) % 12;
+      if (pattern.mode === "custom") {
+        if (MAJOR.includes(rel)) out.push(m);
+      } else if (rel === 0 || rel === 7) out.push(m);
+    }
+    return out;
+  }
+  function snapNote(m) {
+    if (!m) return 0;
+    const allowed = allowedNotes();
+    let best = allowed[0] || 36;
+    let dist = 99;
+    allowed.forEach((n) => {
+      const d = Math.abs(n - m);
+      if (d < dist || (d === dist && n < best)) {
+        dist = d;
+        best = n;
+      }
+    });
+    return best;
+  }
+  function snapBass() {
+    pattern.bass = pattern.bass.map((m) => (m ? snapNote(m) : 0));
+    lastBassNote = snapNote(lastBassNote) || keyMidi(pattern.key);
+  }
+  function pickerNotes() {
+    if (pattern.key === "free") {
+      const base = 36;
+      return Array.from({ length: 12 }, (_, i) => base + i);
+    }
+    const root = keyMidi(pattern.key);
+    if (pattern.mode === "custom") return MAJOR.map((i) => root + i).concat([root + 12]);
+    return [root, root + 7, Math.min(55, root + 12)];
   }
 
   function b64urlFromBytes(bytes) {
@@ -188,8 +243,8 @@
   }
   function encode(p) {
     const s = sanitize(p);
-    const bytes = new Uint8Array(28);
-    bytes[0] = 1;
+    const bytes = new Uint8Array(30);
+    bytes[0] = 2;
     bytes[1] = s.bpm;
     bytes[2] = Math.round(s.swing * 100);
     bytes[3] = (s.mute.kick ? 1 : 0) | (s.mute.snare ? 2 : 0) | (s.mute.hat ? 4 : 0) | (s.mute.clap ? 8 : 0) | (s.mute.bass ? 16 : 0);
@@ -201,14 +256,20 @@
     bytes[9] = h & 255; bytes[10] = h >> 8;
     bytes[11] = c & 255; bytes[12] = c >> 8;
     for (let i = 0; i < STEPS; i++) bytes[13 + i] = s.bass[i] || 0;
+    bytes[29] = s.mode === "custom" ? 1 : 0;
     return b64urlFromBytes(bytes);
   }
   function decode(text) {
     const bytes = bytesFromB64url(text);
-    if (!bytes || bytes.length !== 28 || bytes[0] !== 1) return null;
+    if (!bytes) return null;
+    const v2 = bytes[0] === 2 && bytes.length === 30;
+    const v1 = bytes[0] === 1 && bytes.length === 28;
+    if (!v1 && !v2) return null;
     if (bytes[1] < 60 || bytes[1] > 180) return null;
     if (bytes[2] > 60) return null;
-    if (bytes[4] >= KEYS.length) return null;
+    if (v1 && bytes[4] >= 6) return null;
+    if (v2 && bytes[4] >= KEYS.length) return null;
+    if (v2 && bytes[29] > 1) return null;
     const bass = [];
     for (let i = 0; i < STEPS; i++) {
       const m = bytes[13 + i];
@@ -219,6 +280,7 @@
       bpm: bytes[1],
       swing: bytes[2] / 100,
       key: KEYS[bytes[4]].id,
+      mode: v2 && bytes[29] === 1 ? "custom" : "triad",
       mute: {
         kick: !!(bytes[3] & 1),
         snare: !!(bytes[3] & 2),
@@ -496,14 +558,19 @@
   }
   function setStep(lane, i, on) {
     if (lane === "bass") {
+      selectedBass = i;
       if (!on) pattern.bass[i] = 0;
-      else {
+      else if (pattern.mode === "custom" || pattern.key === "free") {
+        pattern.bass[i] = pattern.bass[i] ? 0 : (lastBassNote || snapNote(keyMidi(pattern.key)));
+        if (pattern.bass[i]) lastBassNote = pattern.bass[i];
+      } else {
         const root = keyMidi(pattern.key);
         const cur = pattern.bass[i];
         if (!cur) pattern.bass[i] = root;
         else if (cur === root) pattern.bass[i] = root + 7 > 55 ? root : root + 7;
         else if (cur === root + 7) pattern.bass[i] = Math.min(55, root + 12);
         else pattern.bass[i] = 0;
+        if (pattern.bass[i]) lastBassNote = pattern.bass[i];
       }
     } else pattern[lane][i] = on ? 1 : 0;
     persist();
@@ -511,6 +578,21 @@
   }
   function cycleBass(i) {
     setStep("bass", i, true);
+  }
+  function setBassNote(step, midi) {
+    selectedBass = step;
+    pattern.bass[step] = snapNote(midi);
+    if (pattern.bass[step]) lastBassNote = pattern.bass[step];
+    persist();
+    paintAll();
+  }
+  function openBassPicker(step) {
+    selectedBass = step;
+    if (!pattern.bass[step]) {
+      pattern.bass[step] = lastBassNote || snapNote(keyMidi(pattern.key));
+      persist();
+    }
+    paintAll();
   }
 
   function compact(root) {
@@ -532,9 +614,14 @@
           '<label class="bm-field">BPM <input data-bpm type="range" min="60" max="180" step="1" /><output data-bpm-out></output></label>' +
           '<label class="bm-field">Swing <input data-swing type="range" min="0" max="60" step="1" /><output data-swing-out></output></label>' +
           '<label class="bm-field">Key <select data-key>' +
-            KEYS.map((k) => '<option value="' + k.id + '">' + k.id + "</option>").join("") +
+            KEYS.map((k) => '<option value="' + k.id + '">' + (k.id === "free" ? "Free" : k.id) + "</option>").join("") +
           "</select></label>" +
-          '<label class="bm-field">Preset <select data-preset><option value="">Choose</option>' +
+          '<div class="bm-modes" role="group" aria-label="Bass note mode">' +
+            '<button type="button" class="bm-btn" data-mode="triad" aria-pressed="true">Triad</button>' +
+            '<button type="button" class="bm-btn" data-mode="custom" aria-pressed="false">Custom</button>' +
+          "</div>" +
+          '<p class="bm-scale" data-scale></p>' +
+          '<label class="bm-field">Preset <select data-preset><option value="">Custom</option>' +
             Object.keys(PRESETS).map((id) => '<option value="' + id + '">' + PRESETS[id].name + "</option>").join("") +
           "</select></label>" +
           '<button type="button" class="bm-btn" data-act="clear">Clear</button>' +
@@ -545,42 +632,57 @@
           '<button type="button" class="bm-btn" data-act="page" data-page="1">Steps 9–16</button>' +
         "</div>" +
         '<div class="bm-grid" data-grid role="grid" aria-label="16-step pattern"></div>' +
-        '<p class="bm-hint">Tap a pad to turn the step on. Bass pads cycle root, fifth, octave, then off. Space plays or stops while this panel is focused.</p>' +
+        '<div class="bm-picker" data-picker hidden></div>' +
+        '<p class="bm-hint" data-hint></p>' +
       "</div>"
     );
   }
 
+  function sameGroove(a, b) {
+    if (a.bpm !== b.bpm || a.swing !== b.swing || a.key !== b.key || a.mode !== b.mode) return false;
+    return ["kick", "snare", "hat", "clap"].every((lane) => a[lane].every((n, i) => !!n === !!b[lane][i])) &&
+      a.bass.every((n, i) => n === b.bass[i]);
+  }
+  function currentPreset() {
+    return Object.keys(PRESETS).find((id) => sameGroove(pattern, fromPreset(id))) || "";
+  }
+  function groupCells(count, start, render) {
+    const groups = [];
+    for (let g = 0; g < count; g += 4) {
+      const cells = [];
+      for (let i = 0; i < 4; i++) cells.push(render(start + g + i));
+      groups.push('<div class="bm-group">' + cells.join("") + "</div>");
+    }
+    return groups.join("");
+  }
   function gridHTML(root) {
     const small = compact(root);
     const page = small ? pageOf(root) : 0;
     const start = small ? page * 8 : 0;
     const count = small ? 8 : 16;
-    const nums = [];
-    for (let i = 0; i < count; i++) {
-      const step = start + i;
-      nums.push('<span class="bm-num' + (step % 4 === 0 ? " is-bar" : "") + '">' + (step + 1) + "</span>");
-    }
-    let rows = '<div class="bm-row bm-nums"><span class="bm-lane-lab"></span><span class="bm-mute-sp"></span><div class="bm-pads">' + nums.join("") + "</div></div>";
+    const nums = groupCells(count, start, (step) =>
+      '<span class="bm-num' + (step % 4 === 0 ? " is-bar" : "") + '">' + (step + 1) + "</span>",
+    );
+    let rows = '<div class="bm-row bm-nums"><span class="bm-lane-lab"></span><span class="bm-mute-sp"></span><div class="bm-pads">' + nums + "</div></div>";
     LANES.forEach((lane) => {
-      const pads = [];
-      for (let i = 0; i < count; i++) {
-        const step = start + i;
+      const pads = groupCells(count, start, (step) => {
         const on = lane.id === "bass" ? !!pattern.bass[step] : !!pattern[lane.id][step];
         const label = lane.id === "bass" && on ? noteLabel(pattern.bass[step]) : "";
-        pads.push(
-          '<button type="button" class="bm-pad' + (on ? " is-on" : "") + (step % 4 === 0 ? " is-bar" : "") +
+        const sel = lane.id === "bass" && step === selectedBass ? " is-sel" : "";
+        return (
+          '<button type="button" class="bm-pad' + (on ? " is-on" : "") + (step % 4 === 0 ? " is-bar" : "") + sel +
           '" role="gridcell" data-lane="' + lane.id + '" data-step="' + step +
           '" aria-pressed="' + (on ? "true" : "false") +
           '" aria-label="' + lane.name + " step " + (step + 1) + (label ? ", " + label : "") + '">' +
-          (label || "") + "</button>",
+          (label || "") + "</button>"
         );
-      }
+      });
       rows +=
         '<div class="bm-row' + (pattern.mute[lane.id] ? " is-muted" : "") + '" data-lane-row="' + lane.id + '">' +
           '<span class="bm-lane-lab">' + lane.name + "</span>" +
           '<button type="button" class="bm-mute" data-mute="' + lane.id + '" aria-pressed="' + (pattern.mute[lane.id] ? "true" : "false") +
           '" aria-label="Mute ' + lane.name + '">M</button>' +
-          '<div class="bm-pads">' + pads.join("") + "</div>" +
+          '<div class="bm-pads">' + pads + "</div>" +
         "</div>";
     });
     return rows;
@@ -589,7 +691,7 @@
   function bind(root) {
     root.querySelector("[data-act=play]").addEventListener("click", () => { unlock(); togglePlay(); });
     root.querySelector("[data-act=clear]").addEventListener("click", () => {
-      const next = sanitize({ bpm: pattern.bpm, swing: pattern.swing, key: pattern.key, mute: emptyMute() });
+      const next = sanitize({ bpm: pattern.bpm, swing: pattern.swing, key: pattern.key, mode: pattern.mode, mute: emptyMute() });
       apply(next);
       status(root, "Pattern cleared.");
     });
@@ -606,17 +708,34 @@
     });
     root.querySelector("[data-key]").addEventListener("change", (e) => {
       const next = KEYS.some((k) => k.id === e.target.value) ? e.target.value : "C";
-      const from = keyMidi(pattern.key);
-      const to = keyMidi(next);
-      const delta = to - from;
+      const prev = pattern.key;
+      if (prev !== "free" && next !== "free") {
+        const delta = keyMidi(next) - keyMidi(prev);
+        pattern.bass = pattern.bass.map((m) => {
+          if (!m) return 0;
+          const n = m + delta;
+          return n >= 28 && n <= 55 ? n : m;
+        });
+        lastBassNote = Math.min(55, Math.max(28, lastBassNote + delta));
+      }
       pattern.key = next;
-      pattern.bass = pattern.bass.map((m) => {
-        if (!m) return 0;
-        const n = m + delta;
-        return n >= 28 && n <= 55 ? n : m;
-      });
+      if (next === "free") pattern.mode = "custom";
+      snapBass();
       persist();
       paintAll();
+    });
+    root.querySelector(".bm-modes").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mode]");
+      if (!btn || pattern.key === "free") return;
+      pattern.mode = btn.dataset.mode === "custom" ? "custom" : "triad";
+      snapBass();
+      persist();
+      paintAll();
+    });
+    root.querySelector("[data-picker]").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-note]");
+      if (!btn) return;
+      setBassNote(selectedBass, +btn.dataset.note);
     });
     root.querySelector("[data-preset]").addEventListener("change", (e) => {
       const id = e.target.value;
@@ -641,11 +760,35 @@
       }
       const pad = e.target.closest(".bm-pad");
       if (!pad) return;
+      if (pressHeld) {
+        pressHeld = false;
+        return;
+      }
       const lane = pad.dataset.lane;
       const step = +pad.dataset.step;
       if (lane === "bass") cycleBass(step);
       else setStep(lane, step, !pattern[lane][step]);
     });
+    root.querySelector("[data-grid]").addEventListener("contextmenu", (e) => {
+      const pad = e.target.closest('.bm-pad[data-lane="bass"]');
+      if (!pad) return;
+      e.preventDefault();
+      openBassPicker(+pad.dataset.step);
+    });
+    root.querySelector("[data-grid]").addEventListener("pointerdown", (e) => {
+      const pad = e.target.closest('.bm-pad[data-lane="bass"]');
+      if (!pad) return;
+      pressHeld = false;
+      clearTimeout(pressTimer);
+      const step = +pad.dataset.step;
+      pressTimer = setTimeout(() => {
+        pressHeld = true;
+        openBassPicker(step);
+      }, 420);
+    });
+    root.querySelector("[data-grid]").addEventListener("pointerup", () => clearTimeout(pressTimer));
+    root.querySelector("[data-grid]").addEventListener("pointercancel", () => clearTimeout(pressTimer));
+    root.querySelector("[data-grid]").addEventListener("pointerleave", () => clearTimeout(pressTimer));
     root.addEventListener("keydown", (e) => {
       if (e.key === " " && !e.target.closest("input, select, textarea")) {
         e.preventDefault();
@@ -681,6 +824,37 @@
     if (swingOut) swingOut.textContent = Math.round(pattern.swing * 100) + "%";
     const key = root.querySelector("[data-key]");
     if (key) key.value = pattern.key;
+    root.querySelectorAll("[data-mode]").forEach((btn) => {
+      const on = pattern.key !== "free" && btn.dataset.mode === pattern.mode;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.disabled = pattern.key === "free";
+    });
+    const scale = root.querySelector("[data-scale]");
+    if (scale) scale.textContent = scaleLabel();
+    const picker = root.querySelector("[data-picker]");
+    if (picker) {
+      const show = pattern.mode === "custom" || pattern.key === "free";
+      picker.hidden = !show;
+      if (show) {
+        const current = pattern.bass[selectedBass] || 0;
+        picker.innerHTML =
+          '<p class="bm-picker-lab">Bass step ' + (selectedBass + 1) + " · " + scaleLabel() + "</p>" +
+          '<div class="bm-notes" role="group" aria-label="Notes for the selected bass step">' +
+          pickerNotes().map((m) =>
+            '<button type="button" class="bm-note' + (m === current ? " is-on" : "") + '" data-note="' + m +
+            '" aria-pressed="' + (m === current ? "true" : "false") + '">' + noteLabel(m) + "</button>",
+          ).join("") +
+          "</div>";
+      }
+    }
+    const hint = root.querySelector("[data-hint]");
+    if (hint) {
+      hint.innerHTML = pattern.mode === "custom" || pattern.key === "free"
+        ? "Tap a bass pad to turn it on or off. Pick a note from the strip, or long-press a pad.<span class=\"bm-hint-keys\"> Space plays or stops while this panel is focused.</span>"
+        : "Tap a pad to turn the step on. Bass pads cycle root, fifth, octave, then off.<span class=\"bm-hint-keys\"> Space plays or stops while this panel is focused.</span>";
+    }
+    const preset = root.querySelector("[data-preset]");
+    if (preset) preset.value = currentPreset();
     const st = root.querySelector("[data-status]");
     if (st && playing) st.textContent = "Playing at " + pattern.bpm + " BPM.";
     else if (st && !playing && /^Playing /.test(st.textContent)) st.textContent = "Stopped.";
