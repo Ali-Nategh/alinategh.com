@@ -4190,6 +4190,7 @@
         ["trophies", "what you've found on this site"],
         ["echo-game", "Simon on the piano, starting with my name"],
         ["ear-trainer", "name intervals, chords and seventh chords by ear"],
+        ["beats", "open the 16-step beat maker"],
         ["run", "run mergify — watch five orders become one shipment"],
         ["startx", "boot AliOS on a large screen"],
         ["logout", "leave AliOS"],
@@ -4397,6 +4398,7 @@ Type <span class="b">play</span> to hear my name, <span class="b">play 404</span
         play: (a, raw) => {
             if (a === "echo" || a === "echo-game") return startEchoGame();
             if (a === "ear" || a === "ear-trainer") return startEarTrainer();
+            if (a === "beats" || a === "beat") return startBeats();
             if (a) {
                 if (!playByName(a))
                     print(
@@ -4535,6 +4537,7 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
         "echo-game": () => startEchoGame(),
         ear: () => startEarTrainer(),
         "ear-trainer": () => startEarTrainer(),
+        beats: () => startBeats(),
         run: (a) => {
             const what = String(a || "")
                 .trim()
@@ -4642,6 +4645,11 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
         }
         setTimeout(() => window.EarTrainer && EarTrainer.start(), 320);
     }
+    function startBeats() {
+        closeTTY();
+        if (window.BeatMaker) BeatMaker.open();
+        else print('<span class="e">The beat maker did not load.</span>');
+    }
     function openTTY() {
         if (document.body.classList.contains("alios")) {
             dispatchEvent(new CustomEvent("alios:open", {detail: "terminal"}));
@@ -4727,6 +4735,8 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
         const embeddedTty = tty.dataset.alios === "1";
         if (!tty.hidden && !embeddedTty) return;
         if (!tty.hidden && tty.contains(document.activeElement)) return;
+        const beatsOpen = document.getElementById("beatsOverlay");
+        if (beatsOpen && !beatsOpen.hidden) return;
         const t = document.activeElement,
             typing =
                 t &&

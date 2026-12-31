@@ -13,6 +13,7 @@
     { id: "terminal", title: "Terminal", mark: ">_", w: 760, h: 500 },
     { id: "studio", title: "Studio", mark: "♪", w: 960, h: 660 },
     { id: "piano", title: "Piano", mark: "Kb", w: 860, h: 700 },
+    { id: "beats", title: "Beats", mark: "Bt", w: 940, h: 548 },
     { id: "about", title: "About", mark: "An", w: 560, h: 500 },
     { id: "resume", title: "Résumé", mark: "Cv", w: 720, h: 640 },
     { id: "trophies", title: "Trophies", mark: "★", w: 680, h: 500 },
