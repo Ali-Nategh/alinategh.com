@@ -1,0 +1,73 @@
+/* Shared page-to-page handoff. Covers stay up only while a transition is in flight. */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 1ms; }
+html.passage-pending::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: #0a1124;
+  pointer-events: none;
+}
+html.passage-pending[data-passage="door-sales"]::before,
+html.passage-pending[data-passage="pixel"]::before,
+html[data-page="sales"].passage-pending::before {
+  background: #f3eee6;
+}
+html.passage-pending[data-passage="door-dev"]::before,
+html.passage-pending[data-passage="power"]::before {
+  background: #05070d;
+}
+
+#passage {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#passage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+body.is-leaving .mast { opacity: 0; }
+.door-ghost {
+  position: fixed;
+  z-index: 2147483002;
+  margin: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: transform 620ms cubic-bezier(.2,.7,.2,1);
+}
+.door-ghost .term,
+.door-ghost #orb,
+.door-ghost .sales-stats,
+.door-ghost h2,
+.door-ghost p,
+.door-ghost .go {
+  transition: opacity 280ms ease;
+}
+.door-ghost.is-expanding .term,
+.door-ghost.is-expanding #orb,
+.door-ghost.is-expanding .sales-stats,
+.door-ghost.is-expanding h2,
+.door-ghost.is-expanding p,
+.door-ghost.is-expanding .go { opacity: 0; }
+#passage .passage-skip {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  margin: 0;
+  color: #f3eee6;
+  font: 600 13px/1 "Source Sans 3", "Segoe UI", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.passage-pending::before { transition: none; }
+}

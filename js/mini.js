@@ -535,6 +535,13 @@
     wave,
     say,
     lane: setLane,
+    stamp(target, pose) {
+      paint(pose || "idle0");
+      const t = target.getContext("2d");
+      t.imageSmoothingEnabled = false;
+      t.clearRect(0, 0, target.width, target.height);
+      t.drawImage(cv, 0, 0);
+    },
   };
   // walk in from the edge a moment after the page loads
   queue = reduce ? [] : [{ frames: WALK, fd: 120, move: () => homeX(side), face: 'in' }];

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="dev">
     <head>
         <meta charset="utf-8" />
         <meta
@@ -75,7 +75,20 @@
             type="font/woff2"
             crossorigin
         />
+        <script>
+            try {
+                var handoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
+                if (handoff && Date.now() - handoff.at < 12000) {
+                    document.documentElement.classList.add("passage-pending");
+                    document.documentElement.setAttribute("data-passage", handoff.kind);
+                }
+            } catch (e) {}
+            setTimeout(function () {
+                document.documentElement.classList.remove("passage-pending");
+            }, 2200);
+        </script>
         <link rel="stylesheet" href="css/fonts.css" />
+        <link rel="stylesheet" href="css/passage.css" />
         <script type="application/ld+json">
             {
                 "@context": "https://schema.org",
@@ -149,6 +162,7 @@
         <script src="js/beatmaker.js" defer></script>
         <script src="js/mergify-card.js" defer></script>
         <script src="js/console-hello.js" defer></script>
+        <script src="js/passage.js" defer></script>
     </head>
     <body>
         <noscript
