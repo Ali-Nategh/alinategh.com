@@ -42,7 +42,11 @@ body.beats-open { overflow: hidden; }
 }
 .bm-panel-body { padding: 12px 14px 18px; }
 .bm-overlay .bm-title,
-.bm-overlay .bm-kicker { display: none; }
+.bm-overlay .bm-kicker,
+.beats-card .bm-title,
+.beats-card .bm-kicker { display: none; }
+.beats-card .bm-head { align-items: start; }
+.beats-card .bm { min-width: 0; }
 
 .bm {
   container-type: inline-size;
@@ -265,6 +269,11 @@ body.beats-open { overflow: hidden; }
   box-shadow: inset 0 0 0 2px var(--on-accent), 0 0 0 2px var(--accent-2);
 }
 
+:root[data-palette="glass"] .beats-card {
+  background:
+    linear-gradient(150deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06) 42%, rgba(255, 255, 255, .1)),
+    rgba(22, 26, 74, .22);
+}
 :root[data-palette="glass"] .bm-panel {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .06) 28%, rgba(18, 24, 64, .55)),
@@ -319,9 +328,10 @@ body.beats-open { overflow: hidden; }
   border-width: 1px;
 }
 
-.os-body:has(> .bm) { padding: 10px 12px 12px; }
+.os-body:has(> .bm) { padding: 10px 12px 12px; overflow: auto; }
 .os-win[data-win="beats"] .bm { gap: 10px; }
-.os-phone-app:has(.bm) { padding: 8px 8px 12px; }
+.os-phone-app:has(.bm) { padding: 8px 8px 12px; overflow: auto; }
+.os-body > #studio .beats-card { margin: 0; }
 .os-phone-app .bm-title { font-size: 22px; }
 .os-phone-app .bm-status { max-width: none; }
 
