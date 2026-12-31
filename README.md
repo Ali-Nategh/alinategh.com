@@ -214,6 +214,8 @@ His hair, skin, jacket, glasses and beard can be changed from the editor (`C.min
 │   ├── icons/            calligraphic-A tab icons (gray, brass, blend)
 │   └── og-image.jpg      link-preview card
 ├── 404.html              lost page, served by nginx for unknown URLs
+├── sales/index.html      the sales page: a one-page "sales report" for BDR / SDR hiring (css/sales.css, js/sales.js)
+├── welcome/index.html    two doors: the developer site or the sales page (css/welcome.css)
 ├── favicon.ico
 ├── robots.txt · sitemap.xml
 ├── deploy/               nginx config + security headers

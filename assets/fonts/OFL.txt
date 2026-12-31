@@ -13,6 +13,14 @@ Noto Music
   Copyright 2022 The Noto Project Authors (https://github.com/notofonts/music)
   File: noto-music.woff2 (music-symbol subset)
 
+Inter Tight (sales page)
+  Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)
+  File: inter-tight.woff2 (latin variable, wght)
+
+Instrument Serif (sales page)
+  Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+  File: instrument-serif-italic.woff2 (latin italic)
+
 ============================================================
 
 Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)

@@ -628,6 +628,7 @@
             terminal: "terminal",
             topStudio: "♪ studio",
             topTty: "~/tty",
+            topSales: "$",
             footTty: "open ~/tty",
         },
         studio: {
@@ -1103,6 +1104,7 @@
       <div class="pill glass status"><i class="dot" aria-hidden="true"></i><span>${T("site.status")}<span class="long"> · ${T("site.statusLong")}</span></span></div>
       <button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button>
       <a class="tty-btn" href="#studio">${T("nav.topStudio")}</a>
+      <a class="tty-btn sales-link" href="/sales/" data-switch="sales" title="Sales page: my retail and sales results" aria-label="Sales page">${T("nav.topSales")}</a>
       <button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")} <kbd aria-hidden="true">\`</kbd></button>
       <button class="tty-btn alios-boot" type="button" data-startx aria-label="Boot AliOS">boot AliOS</button>
     </div>`;
@@ -3858,7 +3860,7 @@
             h += `<p class="note">Order and visibility of the sections on the home page. Hidden sections stay saved; you can show them again any time.</p>
       <ul class="sec-list">${C.order.map((o, i) => `<li class="${o.on ? "" : "off"}"><span>${SECTION_NAMES[o.id]}</span><button class="mini" type="button" data-ps="up" data-id="${o.id}" aria-label="Move ${SECTION_NAMES[o.id]} up" ${i === 0 ? "disabled" : ""}>↑</button><button class="mini" type="button" data-ps="down" data-id="${o.id}" aria-label="Move ${SECTION_NAMES[o.id]} down" ${i === C.order.length - 1 ? "disabled" : ""}>↓</button><button class="mini" type="button" data-ps="toggle" data-id="${o.id}">${o.on ? "hide" : "show"}</button></li>`).join("")}</ul>
       <h4>Section headings</h4>${fld("Projects title", "projects.title")}${fld("Projects intro", "projects.intro", "textarea")}${fld("Experience title", "experience.title")}${fld("Education title", "education.title")}${fld("Stack title", "stack.title")}${fld("Stack intro", "stack.intro")}${fld("Music title", "music.title")}${fld("Music title, highlighted part", "music.titleEm")}${fld("Music text", "music.body", "textarea")}${fld("Studio button label", "music.cta")}${fld("Piano phrase button", "music.phraseLabel")}${fld("Piano phrase note", "music.phraseHint")}${fld("Contact title", "contact.title")}${fld("Contact text", "contact.body", "textarea")}
-      <h4>Buttons &amp; labels</h4>${fld("Main button (hero)", "nav.cta")}${["experience", "stack", "projects", "education", "certs", "music"].map((k) => fld(`Hero button: ${k}`, "nav." + k)).join("")}${fld("Top bar: studio", "nav.topStudio")}${fld("Top bar: terminal", "nav.topTty")}${fld("Footer: terminal", "nav.footTty")}
+      <h4>Buttons &amp; labels</h4>${fld("Main button (hero)", "nav.cta")}${["experience", "stack", "projects", "education", "certs", "music"].map((k) => fld(`Hero button: ${k}`, "nav." + k)).join("")}${fld("Top bar: studio", "nav.topStudio")}${fld("Top bar: terminal", "nav.topTty")}${fld("Top bar: sales page", "nav.topSales")}${fld("Footer: terminal", "nav.footTty")}
       <h4>Studio page</h4>${fld("Back link", "studio.back")}${fld("Back link, small line", "studio.backSub")}${fld("Eyebrow", "studio.eyebrow")}${fld("Title, first word", "studio.title1")}${fld("Title, highlighted word", "studio.titleEm")}${fld("Title, last word", "studio.title2")}${fld("Intro", "studio.intro", "textarea")}${fld("Library heading", "studio.libTitle")}${fld("Library intro", "studio.libIntro", "textarea")}${fld("Saved sheets heading", "studio.sheetsTitle")}
       <p class="note">Instrument names and descriptions are edited right on the studio page. To change the example sheet visitors see, open the studio page while editing and use ★.</p>`;
         } else if (panelTab === "tty") {
@@ -4289,6 +4291,7 @@
         ["music", "the other instrument"],
         ["play", "play my name in notes, or: play <sheet title>"],
         ["studio", "open the music room"],
+        ["sales", "the other side of me: my sales report"],
         ["contact", "how to reach me"],
         ["copy-email", "copy my email address"],
         [
@@ -4534,6 +4537,10 @@ Type <span class="b">play</span> to hear my name, <span class="b">play 404</span
         studio: () => {
             closeTTY();
             location.hash = "studio";
+        },
+        sales: () => {
+            print('<span class="c">opening the sales report…</span>');
+            setTimeout(() => (location.href = "/sales/"), 450);
         },
         contact: () =>
             print(`email     <span class="c">${E(C.site.email)}</span>   <span class="d">(type copy-email)</span>
