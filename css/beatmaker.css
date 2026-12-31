@@ -85,6 +85,24 @@ body.beats-open { overflow: hidden; }
   gap: 8px;
   align-items: center;
 }
+.bm-transport {
+  justify-content: space-between;
+}
+.bm-transport-tools,
+.bm-transport-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.bm-transport-actions { margin-left: auto; }
+.bm-follow {
+  color: var(--accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.bm-field input[type="range"]:disabled { opacity: 0.55; }
 .bm-btn,
 .bm-mute,
 .bm-field select,
@@ -361,6 +379,7 @@ body.beats-open { overflow: hidden; }
   .bm-nums .bm-lane-lab,
   .bm-nums .bm-mute-sp { display: none; }
   .bm-field input[type="range"] { width: 72px; }
+  .bm-transport-actions { margin-left: 0; }
   .bm-group { gap: 6px; padding: 3px; }
   .bm-pad { min-height: 48px; }
 }

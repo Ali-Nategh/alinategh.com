@@ -482,6 +482,7 @@ body.rebooting main{filter:brightness(.1) saturate(.3); transition:filter .6s ea
 .tgroup select,.tgroup input[type=range]{accent-color:var(--accent); font:13px var(--mono); color:var(--text); background:var(--panel-solid); border:1px solid var(--line); border-radius:6px; padding:4px 6px}
 .tgroup input[type=range]{width:96px; padding:0; border:0; background:none}
 .tempo-read{font-variant-numeric:tabular-nums; color:var(--text); min-width:3ch}
+.tempo-lead{font-size:11px; color:var(--accent); letter-spacing:.02em; white-space:nowrap}
 .paper{background:linear-gradient(180deg, var(--paper), var(--paper-2)); color:var(--ink); border-radius:12px; padding:22px clamp(10px,2.2vw,28px) 18px;
   box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 20px 50px -24px #000; position:relative; overflow:hidden}
 .paper::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:.35;
