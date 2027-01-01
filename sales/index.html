@@ -40,13 +40,51 @@
       try {
         var handoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
         if (handoff && Date.now() - handoff.at < 12000) {
-          document.documentElement.classList.add("passage-pending");
+          document.documentElement.classList.add("passage-pending", "passage-arrive");
           document.documentElement.setAttribute("data-passage", handoff.kind);
+          if (handoff.color) {
+            document.documentElement.style.setProperty("--passage-cover", handoff.color);
+            var hex = String(handoff.color).replace("#", "");
+            if (hex.length === 6) {
+              var n = parseInt(hex, 16);
+              var lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+              document.documentElement.style.setProperty("--passage-skip", lum > 0.62 ? "#1c1712" : "#f3eee6");
+            }
+          }
+          try { history.scrollRestoration = "manual"; } catch (e) {}
+          scrollTo(0, 0);
         }
       } catch (e) {}
       setTimeout(function () {
-        document.documentElement.classList.remove("passage-pending");
-      }, 2200);
+        if (!document.getElementById("passage")) {
+          document.documentElement.classList.remove("passage-pending", "passage-arrive");
+        }
+      }, 8000);
+    </script>
+    <style>
+      @view-transition { navigation: none; }
+      html.passage-pending { background: var(--passage-cover, #f3eee6); }
+      html.passage-pending body > :not(#passage) { visibility: hidden !important; }
+      html.passage-pending::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        background: var(--passage-cover, #f3eee6);
+        pointer-events: none;
+      }
+    </style>
+    <script>
+      addEventListener("pagereveal", function (event) {
+        if (event.viewTransition && document.documentElement.classList.contains("passage-pending")) {
+          event.viewTransition.skipTransition();
+        }
+      });
+      addEventListener("pageswap", function (event) {
+        if (event.viewTransition && sessionStorage.getItem("an.passage")) {
+          event.viewTransition.skipTransition();
+        }
+      });
     </script>
     <link rel="stylesheet" href="sales.css" />
     <link rel="stylesheet" href="/css/passage.css" />

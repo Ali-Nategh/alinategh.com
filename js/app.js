@@ -1367,6 +1367,10 @@
             rafOn = false;
             return;
         }
+        if (document.documentElement.classList.contains("passage-freeze")) {
+            requestAnimationFrame(frame);
+            return;
+        }
         const dt = Math.min(48, now - last) / 16.67;
         last = now;
         if (!drag) {
@@ -5113,6 +5117,8 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
     }
     function startTypewriter() {
         if (reduce || editing || capture) return;
+        const root = document.documentElement;
+        if (root.classList.contains("passage-pending") || root.classList.contains("passage-arrive") || root.classList.contains("passage-settled") || root.hasAttribute("data-passage")) return;
         const tEl = document.querySelector('#heroMain [data-edit="hero.cmd"]');
         if (!tEl || tEl.dataset.typed === "1") return;
         tEl.dataset.typed = "1";

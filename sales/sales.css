@@ -417,7 +417,10 @@ html:not(.js) .turn-row i { width: calc(var(--v) / 140 * 100%); }
 
 @media (prefers-reduced-motion: no-preference) {
   .wordmark { animation: settle 0.8s cubic-bezier(.2,.7,.2,1) both; }
-  .marquee-track { animation: marquee 28s linear infinite; }
+  html.passage-arrive .wordmark,
+  html.passage-pending .wordmark,
+  html.passage-settled .wordmark { animation: none; }
+  .marquee-track.is-ready { animation: marquee var(--marquee-dur, 28s) linear infinite; }
   html.js .reveal-lines { opacity: 0; transform: translateY(12px); transition: opacity 0.6s ease, transform 0.6s ease; }
   html.js .reveal-lines.is-in { opacity: 1; transform: none; }
   html.js .bar i, html.js .turn-row i { transition: width 0.9s cubic-bezier(.2,.7,.2,1); }
@@ -428,7 +431,7 @@ html:not(.js) .turn-row i { width: calc(var(--v) / 140 * 100%); }
 }
 @keyframes marquee {
   from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  to { transform: translateX(calc(-1 * var(--shift, 0px))); }
 }
 
 @media (max-width: 1024px) {

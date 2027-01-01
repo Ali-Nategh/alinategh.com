@@ -19,9 +19,14 @@
       el.textContent = prefix + end + suffix;
       return;
     }
-    const start = performance.now();
-    const dur = 900;
+    const delay = Number(el.dataset.delay || 0);
+    const start = performance.now() + delay;
+    const dur = 2000;
     const tick = (now) => {
+      if (now < start) {
+        requestAnimationFrame(tick);
+        return;
+      }
       const t = Math.min(1, (now - start) / dur);
       const eased = 1 - Math.pow(1 - t, 3);
       el.textContent = prefix + Math.round(end * eased) + suffix;
@@ -30,14 +35,54 @@
     requestAnimationFrame(tick);
   }
 
+  function afterPassage(start) {
+    const root = document.documentElement;
+    const waiting = () =>
+      root.classList.contains("passage-pending") ||
+      root.classList.contains("passage-arrive") ||
+      !!document.getElementById("passage");
+    if (!waiting()) {
+      start();
+      return;
+    }
+    let started = false;
+    const go = () => {
+      if (started || waiting()) return;
+      started = true;
+      start();
+    };
+    addEventListener("passage:done", go);
+    const poll = () => {
+      if (started) return;
+      if (!waiting()) go();
+      else setTimeout(poll, 120);
+    };
+    setTimeout(poll, 400);
+    setTimeout(() => {
+      if (!started) {
+        started = true;
+        start();
+      }
+    }, 8000);
+  }
+
   const seen = new WeakSet();
   const io = new IntersectionObserver((entries) => {
+    let batch = 0;
     entries.forEach((entry) => {
       if (!entry.isIntersecting || seen.has(entry.target)) return;
       seen.add(entry.target);
       entry.target.classList.add("is-in");
-      if (entry.target.matches("[data-count]")) countUp(entry.target);
-      entry.target.querySelectorAll("[data-count]").forEach(countUp);
+      if (entry.target.matches("[data-count]")) {
+        entry.target.dataset.delay = String(batch * 90);
+        batch += 1;
+        countUp(entry.target);
+      }
+      entry.target.querySelectorAll("[data-count]").forEach((el) => {
+        el.dataset.delay = String(batch * 90);
+        batch += 1;
+        countUp(el);
+      });
       if (entry.target.classList.contains("charts") || entry.target.closest(".charts")) {
         document.querySelectorAll(".bar").forEach((bar) => {
           bar.querySelector("i").style.width = Math.min(100, (Number(bar.style.getPropertyValue("--v")) / 130) * 100) + "%";
@@ -49,7 +94,9 @@
     });
   }, { threshold: 0.2 });
 
-  document.querySelectorAll(".reveal-lines, .result, .charts").forEach((node) => io.observe(node));
+  afterPassage(() => {
+    document.querySelectorAll(".reveal-lines, .result, .charts").forEach((node) => io.observe(node));
+  });
   if (reduce) {
     document.querySelectorAll("[data-count]").forEach(countUp);
     document.querySelectorAll(".bar i").forEach((bar, i) => {
@@ -73,6 +120,42 @@
     };
     addEventListener("scroll", draw, { passive: true });
     draw();
+  }
+
+  const marquee = document.querySelector(".marquee");
+  const track = marquee && marquee.querySelector(".marquee-track");
+  if (track) {
+    const labels = ["HUGO BOSS", "Ralph Lauren", "Mergify", "York University", "MOCA CRM", "NSBE Hacks"];
+    const fillMarquee = () => {
+      const ready = track.classList.contains("is-ready") && track.children.length > labels.length;
+      if (ready) {
+        const setWidth = track.children[labels.length].offsetLeft - track.children[0].offsetLeft;
+        const need = Math.max(innerWidth * 2, innerWidth + setWidth);
+        if (Math.abs(setWidth - Number(track.dataset.setWidth || 0)) < 0.5 && track.scrollWidth >= need) return;
+      }
+      track.classList.remove("is-ready");
+      track.replaceChildren();
+      const addSet = () => {
+        labels.forEach((label) => {
+          const span = document.createElement("span");
+          span.textContent = label;
+          track.appendChild(span);
+        });
+      };
+      addSet();
+      addSet();
+      const setWidth = track.children[labels.length].offsetLeft - track.children[0].offsetLeft;
+      const need = Math.max(innerWidth * 2, innerWidth + setWidth);
+      while (track.scrollWidth < need) addSet();
+      if (track.scrollWidth < innerWidth + setWidth) addSet();
+      track.dataset.setWidth = String(setWidth);
+      track.style.setProperty("--shift", setWidth + "px");
+      track.style.setProperty("--marquee-dur", Math.max(18, setWidth / 36) + "s");
+      if (!reduce) track.classList.add("is-ready");
+    };
+    fillMarquee();
+    addEventListener("resize", fillMarquee);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fillMarquee);
   }
 
   if (!reduce && matchMedia("(pointer: fine)").matches) {

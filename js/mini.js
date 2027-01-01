@@ -465,6 +465,7 @@
   function frame(now) {
     const dt = Math.min(64, now - last); last = now;
     if (document.hidden || root.hidden) { running = false; return; }
+    if (document.documentElement.classList.contains('passage-freeze')) { requestAnimationFrame(frame); return; }
     cur.t += dt * speed;
     if (cur.t >= cur.total) next();
     const p = cur.p, fd = p.fd || 200, n = p.frames.length;

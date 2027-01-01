@@ -43,9 +43,14 @@
       const end = Number(el.dataset.count);
       const prefix = el.dataset.prefix || "";
       const suffix = el.dataset.suffix || "";
-      const start = performance.now();
+      const delay = Number(el.closest("li") ? [...el.closest("ul").children].indexOf(el.closest("li")) : 0) * 120;
+      const start = performance.now() + delay;
       const tick = (now) => {
-        const t = Math.min(1, (now - start) / 800);
+        if (now < start) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        const t = Math.min(1, (now - start) / 2000);
         const eased = 1 - Math.pow(1 - t, 3);
         el.textContent = prefix + Math.round(end * eased) + suffix;
         if (t < 1) requestAnimationFrame(tick);
