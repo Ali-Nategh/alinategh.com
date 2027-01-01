@@ -627,6 +627,7 @@
             studio: "studio ♪",
             terminal: "terminal",
             topStudio: "♪ studio",
+            topSales: "sales",
             topTty: "~/tty",
             footTty: "open ~/tty",
         },
@@ -1103,6 +1104,8 @@
       <div class="pill glass status"><i class="dot" aria-hidden="true"></i><span>${T("site.status")}<span class="long"> · ${T("site.statusLong")}</span></span></div>
       <button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button>
       <a class="tty-btn" href="#studio">${T("nav.topStudio")}</a>
+      <!-- Transition hook: data-page-link stays a normal link until a later pass intercepts it. -->
+      <a class="tty-btn" href="/sales/" data-page-link="sales">${T("nav.topSales")}</a>
       <button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")} <kbd aria-hidden="true">\`</kbd></button>
       <button class="tty-btn alios-boot" type="button" data-startx aria-label="Boot AliOS">boot AliOS</button>
     </div>`;
@@ -1362,6 +1365,10 @@
     function frame(now) {
         if (!sphereVisible || document.hidden || $("#home").hidden || deskOn()) {
             rafOn = false;
+            return;
+        }
+        if (document.documentElement.classList.contains("passage-freeze")) {
+            requestAnimationFrame(frame);
             return;
         }
         const dt = Math.min(48, now - last) / 16.67;
@@ -5110,6 +5117,8 @@ links     ${C.contact.links.map((l) => `<a href="${safeUrl(l.url)}" target="_bla
     }
     function startTypewriter() {
         if (reduce || editing || capture) return;
+        const root = document.documentElement;
+        if (root.classList.contains("passage-pending") || root.classList.contains("passage-arrive") || root.classList.contains("passage-settled") || root.hasAttribute("data-passage")) return;
         const tEl = document.querySelector('#heroMain [data-edit="hero.cmd"]');
         if (!tEl || tEl.dataset.typed === "1") return;
         tEl.dataset.typed = "1";

@@ -182,6 +182,8 @@ His hair, skin, jacket, glasses and beard can be changed from the editor (`C.min
 ```
 .
 ├── index.html            markup and meta tags
+├── sales/                sales portfolio, its own CSS and JS
+├── welcome/              two-door page: developer or sales
 ├── content.json          the site's content (export from the editor, or edit by hand)
 ├── css/
 │   ├── fonts.css         self-hosted faces and metric-matched fallbacks
@@ -234,7 +236,7 @@ cd alinategh.com
 python3 -m http.server 8000      # Windows: python -m http.server 8000   ·   or: npx serve .
 ```
 
-Then open <http://localhost:8000>, and <http://localhost:8000/#admin> to edit.
+Then open <http://localhost:8000>, <http://localhost:8000/sales/>, <http://localhost:8000/welcome/>, and <http://localhost:8000/#admin> to edit.
 
 `index.html` carries a baked copy of `content.json`, so the first paint and link previews show the real content. You don't have to refresh it by hand: when a push to `main` changes `content.json`, `js/app.js` or the prerender script, the **Bake content into index.html** GitHub Action runs `tools/prerender.mjs` and commits the result (so `git pull` before your next push). If the bake is ever behind, nothing breaks: the page notices and renders from `content.json`.
 
@@ -265,6 +267,8 @@ include /usr/share/nginx/portfolio/deploy/portfolio.inc.conf;
 ```
 
 Then `nginx -t` and reload. Do not include `deploy/nginx.conf`: it is a complete server block for Docker, and would drop HSTS and change `X-Frame-Options` from `DENY` to `SAMEORIGIN`.
+
+`/sales/` and `/welcome/` are ordinary directories with an `index.html`. The include now also redirects `/sales` and `/welcome` to the trailing-slash URLs. After this change is on the server, reload nginx so those two redirects take effect. The pages themselves are static files and need no other server change.
 
 A first visit makes about 20 requests (page, CSS, JS, fonts, content). Keep the `limit_req` burst comfortably above that, for example `burst=60 nodelay`, or a visitor who lands on the lost page and clicks straight home can hit the limit and get 503s.
 

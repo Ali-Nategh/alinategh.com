@@ -1,0 +1,127 @@
+/* Shared page-to-page handoff. Covers stay up only while a transition is in flight. */
+@view-transition { navigation: none; }
+html.passage-pending { background: var(--passage-cover, #0a1124); }
+html.passage-pending body > :not(#passage) { visibility: hidden !important; }
+html.passage-pending::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: var(--passage-cover, #0a1124);
+  pointer-events: none;
+}
+html.passage-pending[data-passage="door-sales"]::before,
+html[data-page="sales"].passage-pending:not([data-passage="pixel"])::before {
+  background: var(--passage-cover, #f3eee6);
+}
+html.passage-pending[data-passage="pixel"]::before {
+  background: var(--passage-cover, #05070d);
+}
+html.passage-pending[data-passage="door-dev"]::before {
+  background: var(--passage-cover, #0a1124);
+}
+html.passage-pending[data-passage="power"]::before {
+  background: var(--passage-cover, #fff8ea);
+}
+html.passage-pending::after {
+  content: "Skip";
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483003;
+  margin: 0;
+  color: var(--passage-skip, #f3eee6);
+  font: 600 13px/1 "Source Sans 3", "Segoe UI", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+  pointer-events: none;
+}
+html.passage-pending:has(#passage)::after { content: none; }
+
+#passage {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  pointer-events: auto;
+  cursor: pointer;
+  background: transparent;
+}
+#passage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  image-rendering: pixelated;
+}
+html.passage-pending,
+html.passage-arrive,
+html.passage-settled { scroll-behavior: auto !important; }
+html.passage-arrive .wordmark,
+html.passage-pending .wordmark,
+html.passage-settled .wordmark {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+  view-transition-name: none;
+}
+html.passage-pending .reveal-lines,
+html.passage-arrive .reveal-lines {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+body.is-leaving .mast { opacity: 0; }
+.door-ghost {
+  position: fixed;
+  z-index: 2147483002;
+  margin: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 1000ms cubic-bezier(.16,.84,.22,1);
+}
+.door-ghost .term,
+.door-ghost #orb,
+.door-ghost .sales-mark,
+.door-ghost .sales-stats,
+.door-ghost .sales-creds,
+.door-ghost h2,
+.door-ghost p,
+.door-ghost .go {
+  transition: opacity 420ms ease;
+}
+.door-ghost.is-expanding .term,
+.door-ghost.is-expanding #orb,
+.door-ghost.is-expanding .sales-mark,
+.door-ghost.is-expanding .sales-stats,
+.door-ghost.is-expanding .sales-creds,
+.door-ghost.is-expanding h2,
+.door-ghost.is-expanding p,
+.door-ghost.is-expanding .go { opacity: 0; }
+.door-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1000ms cubic-bezier(.16,.84,.22,1);
+}
+.door-ghost.is-expanding .door-wash { opacity: 1; }
+html.passage-arrive .sales-mark,
+html.passage-pending .sales-mark,
+html.passage-settled .sales-mark { view-transition-name: none; }
+#passage .passage-skip {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  margin: 0;
+  color: #f3eee6;
+  font: 600 13px/1 "Source Sans 3", "Segoe UI", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.passage-pending::before { transition: none; }
+}

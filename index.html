@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="dev">
     <head>
         <meta charset="utf-8" />
         <meta
@@ -75,7 +75,58 @@
             type="font/woff2"
             crossorigin
         />
+        <script>
+            try {
+                var handoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
+                if (handoff && Date.now() - handoff.at < 12000) {
+                    document.documentElement.classList.add("passage-pending", "passage-arrive");
+                    document.documentElement.setAttribute("data-passage", handoff.kind);
+                    if (handoff.color) {
+                        document.documentElement.style.setProperty("--passage-cover", handoff.color);
+                        var hex = String(handoff.color).replace("#", "");
+                        if (hex.length === 6) {
+                            var n = parseInt(hex, 16);
+                            var lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+                            document.documentElement.style.setProperty("--passage-skip", lum > 0.62 ? "#1c1712" : "#f3eee6");
+                        }
+                    }
+                    try { history.scrollRestoration = "manual"; } catch (e) {}
+                    scrollTo(0, 0);
+                }
+            } catch (e) {}
+            setTimeout(function () {
+                if (!document.getElementById("passage")) {
+                    document.documentElement.classList.remove("passage-pending", "passage-arrive");
+                }
+            }, 8000);
+        </script>
+        <style>
+            @view-transition { navigation: none; }
+            html.passage-pending { background: var(--passage-cover, #0a1124); }
+            html.passage-pending body > :not(#passage) { visibility: hidden !important; }
+            html.passage-pending::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                z-index: 2147483000;
+                background: var(--passage-cover, #0a1124);
+                pointer-events: none;
+            }
+        </style>
+        <script>
+            addEventListener("pagereveal", function (event) {
+                if (event.viewTransition && document.documentElement.classList.contains("passage-pending")) {
+                    event.viewTransition.skipTransition();
+                }
+            });
+            addEventListener("pageswap", function (event) {
+                if (event.viewTransition && sessionStorage.getItem("an.passage")) {
+                    event.viewTransition.skipTransition();
+                }
+            });
+        </script>
         <link rel="stylesheet" href="css/fonts.css" />
+        <link rel="stylesheet" href="css/passage.css" />
         <script type="application/ld+json">
             {
                 "@context": "https://schema.org",
@@ -149,6 +200,7 @@
         <script src="js/beatmaker.js" defer></script>
         <script src="js/mergify-card.js" defer></script>
         <script src="js/console-hello.js" defer></script>
+        <script src="js/passage.js" defer></script>
     </head>
     <body>
         <noscript
@@ -158,7 +210,7 @@
             </p></noscript
         >
         <!-- ================= HOME ================= -->
-        <main id="home" class="wrap" data-rev="2b8dp8">
+        <main id="home" class="wrap" data-rev="o7l5en">
             <header class="topbar" id="topbar">
     <a class="pill glass glow brand" href="#top">
       <span class="brand-mark" data-edit="site.initials">AN</span>
@@ -167,6 +219,8 @@
       <div class="pill glass status"><i class="dot" aria-hidden="true"></i><span><span data-edit="site.status">open to work</span><span class="long"> · <span data-edit="site.statusLong">full-stack · HTTP APIs · GTA</span></span></span></div>
       <button class="tty-btn theme-btn" type="button" data-theme-menu="" aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"></circle><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"></path><circle class="t-ring" cx="8" cy="8" r="6.6"></circle></svg><span class="tlbl">theme</span></button>
       <a class="tty-btn" href="#studio"><span data-edit="nav.topStudio">♪ studio</span></a>
+      <!-- Transition hook: data-page-link stays a normal link until a later pass intercepts it. -->
+      <a class="tty-btn" href="/sales/" data-page-link="sales"><span data-edit="nav.topSales">sales</span></a>
       <button class="tty-btn" type="button" data-open-tty=""><span data-edit="nav.topTty">~/tty</span> <kbd aria-hidden="true">`</kbd></button>
       <button class="tty-btn alios-boot" type="button" data-startx="" aria-label="Boot AliOS">boot AliOS</button>
     </div></header>

@@ -104,7 +104,7 @@
 
   let last = 0, nextSpawn = 0;
   function frame(now) {
-    if (document.hidden) { requestAnimationFrame(frame); return; }
+    if (document.hidden || document.documentElement.classList.contains("passage-freeze")) { requestAnimationFrame(frame); return; }
     if (document.body.classList.contains('alios')) { setTimeout(() => requestAnimationFrame(frame), 500); return; }
     if (now - last < 33) { requestAnimationFrame(frame); return; }  // ~30 fps is plenty for a background
     last = now;

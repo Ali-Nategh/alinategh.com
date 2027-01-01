@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-page="welcome">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ali Nategh | Choose a side</title>
+    <meta
+      name="description"
+      content="Two sides of Ali Nategh. Open the developer portfolio, or the sales portfolio for BDR and SDR roles."
+    />
+    <meta name="theme-color" content="#0a1124" />
+    <link rel="canonical" href="https://alinategh.com/welcome/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ali Nategh" />
+    <meta property="og:title" content="Ali Nategh | Choose a side" />
+    <meta property="og:description" content="Developer or sales. Choose which side of Ali Nategh to open." />
+    <meta property="og:url" content="https://alinategh.com/welcome/" />
+    <meta property="og:image" content="https://alinategh.com/assets/og-welcome.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Ali Nategh welcome page, split between developer and sales." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ali Nategh | Choose a side" />
+    <meta name="twitter:description" content="Developer or sales. Choose which side of Ali Nategh to open." />
+    <meta name="twitter:image" content="https://alinategh.com/assets/og-welcome.jpg" />
+
+    <link rel="icon" type="image/png" sizes="192x192" href="../assets/icons/blend-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/blend-180.png" />
+    <script>
+      /* Developer side follows the visitor's saved theme. Sales stays ivory. */
+      (function () {
+        var themes = { navy: 1, burgundy: 1, terminal: 1, light: 1, glass: 1, crt: 1 };
+        var theme = null;
+        try { theme = JSON.parse(localStorage.getItem("an.theme") || "null"); } catch (e) {}
+        if (typeof theme !== "string" || !themes[theme]) {
+          theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "navy";
+        }
+        document.documentElement.dataset.palette = theme;
+        var crt = null;
+        try { crt = localStorage.getItem("an.crt"); } catch (e) {}
+        if (crt !== "off" && crt !== "soft" && crt !== "full") crt = theme === "crt" ? "full" : "off";
+        document.documentElement.dataset.crt = crt;
+        try {
+          var handoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
+          if (handoff && Date.now() - handoff.at < 12000) {
+            document.documentElement.classList.add("passage-pending", "passage-arrive");
+            document.documentElement.setAttribute("data-passage", handoff.kind);
+            if (handoff.color) {
+              document.documentElement.style.setProperty("--passage-cover", handoff.color);
+              var hex = String(handoff.color).replace("#", "");
+              if (hex.length === 6) {
+                var n = parseInt(hex, 16);
+                var lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+                document.documentElement.style.setProperty("--passage-skip", lum > 0.62 ? "#1c1712" : "#f3eee6");
+              }
+            }
+            try { history.scrollRestoration = "manual"; } catch (e) {}
+            scrollTo(0, 0);
+          }
+        } catch (e) {}
+        setTimeout(function () {
+          if (!document.getElementById("passage")) {
+            document.documentElement.classList.remove("passage-pending", "passage-arrive");
+          }
+        }, 8000);
+      })();
+    </script>
+    <style>
+      @view-transition { navigation: none; }
+      html.passage-pending { background: var(--passage-cover, #0a1124); }
+      html.passage-pending body > :not(#passage) { visibility: hidden !important; }
+      html.passage-pending::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        background: var(--passage-cover, #0a1124);
+        pointer-events: none;
+      }
+    </style>
+    <script>
+      addEventListener("pagereveal", function (event) {
+        if (event.viewTransition && document.documentElement.classList.contains("passage-pending")) {
+          event.viewTransition.skipTransition();
+        }
+      });
+      addEventListener("pageswap", function (event) {
+        if (event.viewTransition && sessionStorage.getItem("an.passage")) {
+          event.viewTransition.skipTransition();
+        }
+      });
+    </script>
+    <link rel="preload" href="../assets/fonts/fraunces-roman.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/fonts.css" />
+    <link rel="stylesheet" href="/css/theme-tokens.css" />
+    <link rel="stylesheet" href="welcome.css" />
+    <link rel="stylesheet" href="/css/passage.css" />
+    <script src="welcome.js" defer></script>
+    <script src="/js/passage.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#doors">Skip to the two sides</a>
+    <header class="mast">
+      <h1>Ali Nategh</h1>
+      <p>Choose a side</p>
+    </header>
+    <main class="doors" id="doors">
+      <a class="door door-dev" href="/" data-page-link="dev">
+        <div class="dev-stage">
+          <div class="term">
+            <div class="term-bar"><i></i><i></i><i></i><span>ali@portfolio</span></div>
+            <pre id="termOut" aria-hidden="true"></pre>
+          </div>
+          <canvas id="orb" width="220" height="220" aria-hidden="true"></canvas>
+        </div>
+        <h2>Developer</h2>
+        <p>The concert hall, the piano, and the code.</p>
+        <span class="go">Open the developer portfolio →</span>
+      </a>
+      <a class="door door-sales" href="/sales/" data-page-link="sales">
+        <div class="sales-stage">
+          <div class="sales-mark" aria-hidden="true">Ali <em>Nategh</em></div>
+          <ul class="sales-stats">
+            <li><b data-count="121" data-suffix="%">121%</b><span>avg. quota</span></li>
+            <li><b>#1</b><span>every month</span></li>
+            <li><b data-count="43" data-prefix="$" data-suffix="K+">$43K+</b><span>per month</span></li>
+          </ul>
+          <p class="sales-creds">HUGO BOSS · Ralph Lauren · MOCA CRM · Mergify</p>
+        </div>
+        <h2>Sales</h2>
+        <p>Quota, clients, and a technical product I built.</p>
+        <span class="go">Open the sales portfolio →</span>
+      </a>
+    </main>
+  </body>
+</html>
