@@ -28,7 +28,7 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no dependencies.
 | **Themes** | Navy & brass (default), Burgundy, Terminal, Light, Liquid glass and CRT. Visitors pick one from the top bar and their browser remembers it. |
 | **Mini Ali** | A pixel-art me who lives at the edge of the page and gets up to things. Click him and he waves. |
 | **Binary notes** | Faint musical notes in the background that assemble out of `0`s and `1`s, hold for a moment, then dissolve. |
-| **Sales mode** (`/sales/`) | A second page for tech-sales hiring: my retail numbers as a small sales unit with an LCD and role keys, VU meters against target, the sales cycle mapped to SaaS, and receipts for each job. The `$` in the top bar (or `sales` in the terminal) switches over with a pixel-dollar transition; the Dev switch comes back with a power-on. `/welcome/` offers both doors. Force a transition with `?transition=pixel\|boot\|curtain\|expand`. |
+| **Sales mode** (`/sales/`) | A second page for tech-sales hiring: my retail numbers as a small sales unit with an LCD and role keys, VU meters against target, the sales cycle mapped to SaaS, and receipts for each job. The Sales toggle in the top bar (or `sales` in the terminal) switches over with a pixel-dollar transition; turning it off on the sales page comes back with a power-on. The sales page has three finishes (signal orange, cobalt, night). `/welcome/` offers both doors. Force a transition with `?transition=pixel\|boot\|curtain\|expand`. |
 | **In-page editor** (`#admin`) | Click any text on the page to edit it, then use the side panel for everything else. Export the result as `content.json`. |
 
 <table>
@@ -216,7 +216,8 @@ His hair, skin, jacket, glasses and beard can be changed from the editor (`C.min
 │   ├── alios-apps.js     AliOS windows, drawn from content.json
 │   ├── console-hello.js  the devtools greeting and `hire()`
 │   ├── switch.js         transitions between the developer site, the sales page and the doors
-│   ├── sales.js          the sales unit's LCD and keys, VU meters, reveals
+│   ├── sales.js          the sales unit's display and keys, finishes, VU meters, reveals
+│   ├── dotmatrix.js      the 5×7 dot-matrix display
 │   ├── welcome.js        the date on the welcome page
 │   └── notfound.js       the playable 404
 ├── assets/

@@ -26,12 +26,15 @@
     /* arriving from another page through a transition: stay covered until js/switch.js plays it in */
     try { var s = JSON.parse(sessionStorage.getItem("an.switch") || "null"); if (s && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); } } catch (e) {}
     document.documentElement.classList.add("js");
+    /* the visitor's finish (signal, cobalt or night), before first paint */
+    try { var f = localStorage.getItem("an.salesTheme"); if (f === "cobalt" || f === "night") document.documentElement.dataset.salesTheme = f; } catch (e) {}
     window.__miniCfg = { shirt: "navy" };   /* mini Ali dresses for the sales floor */
   </script>
   <link rel="stylesheet" href="/css/switch.css">
   <link rel="stylesheet" href="/css/mini.css">
   <link rel="stylesheet" href="/css/sales.css">
   <script src="/js/switch.js" defer></script>
+  <script src="/js/dotmatrix.js" defer></script>
   <script src="/js/sales.js" defer></script>
   <script src="/js/mini.js" defer></script>
   <script type="application/ld+json">
@@ -57,10 +60,15 @@
       </nav>
       <div class="strip-right">
         <span class="clock" aria-label="Local time in Toronto"><i aria-hidden="true"></i>TOR <span id="torTime">--:--</span></span>
-        <a class="mode" href="/" data-switch aria-label="Switch to developer mode">
-          <span class="mode-label mode-on">Sales</span>
+        <div class="finish" role="radiogroup" aria-label="Page colour">
+          <span class="finish-label" aria-hidden="true">Finish</span>
+          <button class="fin" type="button" role="radio" aria-checked="true" data-fin="signal" title="Signal orange" aria-label="Signal orange"><i></i></button>
+          <button class="fin" type="button" role="radio" aria-checked="false" data-fin="cobalt" title="Cobalt blue" aria-label="Cobalt blue"><i></i></button>
+          <button class="fin" type="button" role="radio" aria-checked="false" data-fin="night" title="Night" aria-label="Night"><i></i></button>
+        </div>
+        <a class="mode" href="/" data-switch title="Turn sales mode off: the developer site" aria-label="Sales mode is on. Switch to the developer site">
           <span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>
-          <span class="mode-label">Dev</span>
+          <span class="mode-label">Sales</span>
         </a>
       </div>
     </div>
@@ -89,8 +97,7 @@
             <span class="serial">SN 2026-TOR-0121</span>
           </div>
           <div class="lcd" role="img" aria-live="polite" aria-label="121% average monthly sales target">
-            <span class="lcd-ghost" aria-hidden="true">~~~~~~~~~~</span>
-            <span class="lcd-text" id="lcdText" aria-hidden="true">ATTAIN 121</span>
+            <canvas class="lcd-matrix" id="lcdMatrix" aria-hidden="true"></canvas>
             <span class="lcd-sub" id="lcdSub">Average monthly sales target · HUGO BOSS</span>
             <span class="lcd-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
           </div>
@@ -225,7 +232,7 @@
               <li>Manager on duty: escalations handled live</li>
             </ul>
           </article>
-          <article class="card reveal">
+          <article class="card reveal is-also">
             <p class="card-tag"><i aria-hidden="true"></i>Also compatible</p>
             <h3>Sales Engineer</h3>
             <p class="card-need">The job: technical depth, demos, and making complex things simple.</p>

@@ -9,7 +9,7 @@ html.sw-in::after { content: ""; position: fixed; inset: 0; z-index: 2147483000;
 .sw-black { background: #000; }
 
 /* boot: dim the page, raise a small console with a power key */
-.sw-dim { background: rgba(231, 228, 220, .55); -webkit-backdrop-filter: blur(6px) saturate(.8); backdrop-filter: blur(6px) saturate(.8); opacity: 0; transition: opacity .3s; pointer-events: auto; }
+.sw-dim { background: color-mix(in srgb, var(--paper, #e7e4dc) 55%, transparent); -webkit-backdrop-filter: blur(6px) saturate(.8); backdrop-filter: blur(6px) saturate(.8); opacity: 0; transition: opacity .3s; pointer-events: auto; }
 .sw-dim.is-on { opacity: 1; }
 .sw-power { display: grid; place-items: center; }
 .sw-power-card {

@@ -627,7 +627,7 @@
             studio: "studio ♪",
             terminal: "terminal",
             topStudio: "♪ studio",
-            topSales: "$",
+            topSales: "sales",
             topTty: "~/tty",
             footTty: "open ~/tty",
         },
@@ -1102,9 +1102,9 @@
       <span><b>${T("site.first")} <span class="sl">/</span> ${T("site.last")}</b>${T("site.tagline", "small")}</span></a>
     <div class="top-right">
       <div class="pill glass status"><i class="dot" aria-hidden="true"></i><span>${T("site.status")}<span class="long"> · ${T("site.statusLong")}</span></span></div>
-      <button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button>
+      <button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity" title="Theme"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button>
       <a class="tty-btn" href="#studio">${T("nav.topStudio")}</a>
-      <a class="tty-btn sales-link" href="/sales/" data-switch title="Switch to sales mode" aria-label="Switch to sales mode: my sales numbers">${T("nav.topSales")}</a>
+      <a class="tty-btn mode-switch sales-link" href="/sales/" data-switch title="Switch to sales mode" aria-label="Switch to sales mode: my sales numbers"><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span>${T("nav.topSales", "span", "ms-l")}</a>
       <button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")} <kbd aria-hidden="true">\`</kbd></button>
       <button class="tty-btn alios-boot" type="button" data-startx aria-label="Boot AliOS">boot AliOS</button>
     </div>`;
@@ -2098,7 +2098,7 @@
     function renderStudioChrome() {
         $("#studioTop").innerHTML = `
     <a class="pill glass glow brand" href="#top"><span class="brand-mark" aria-hidden="true">←</span><span><b>${T("studio.back")}</b>${T("studio.backSub", "small")}</span></a>
-    <div class="top-right"><button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button><button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")}</button></div>`;
+    <div class="top-right"><button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity" title="Theme"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button><button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")}</button></div>`;
         $("#studioHero").innerHTML =
             `<p class="eyebrow"><b>~/</b>${T("studio.eyebrow")}</p>
     <h1>${T("studio.title1")} <em>${T("studio.titleEm")}</em> ${T("studio.title2")}</h1>${T("studio.intro", "p")}

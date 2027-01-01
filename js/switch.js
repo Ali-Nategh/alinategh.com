@@ -22,7 +22,9 @@
   const here = pageOf(location.pathname);
 
   /* the developer site's colours follow the visitor's theme, so it leaves them where the other pages can read them */
-  const SALES = { bg: "#e7e4dc", ink: "#141311", accent: "#ff5a1f" };
+  /* the sales page's finish (signal, cobalt or night) decides its colours */
+  const FINISHES = { signal: { bg: "#eeebe4", accent: "#ff5a1f" }, cobalt: { bg: "#ecece9", accent: "#2b4bff" }, night: { bg: "#171715", accent: "#ffb03a" } };
+  const salesColors = () => { let f = "signal"; try { f = localStorage.getItem("an.salesTheme") || f; } catch {} return FINISHES[f] || FINISHES.signal; };
   function devColors() {
     /* pages that load palettes.css (the developer site, the welcome doors) know the theme's colours themselves */
     const live = getComputedStyle(html).getPropertyValue("--bg-1").trim();
@@ -39,7 +41,7 @@
     saveDevColors();
     new MutationObserver(saveDevColors).observe(html, { attributes: true, attributeFilter: ["data-palette"] });
   }
-  const colorOf = (page) => (page === "sales" ? SALES.bg : devColors().bg);
+  const colorOf = (page) => (page === "sales" ? salesColors().bg : devColors().bg);
 
   function chosen(to, forced) {
     if (reduce) return "fade";
@@ -181,6 +183,7 @@
       const cells = [];
       for (let j = 0; j < G.rows; j++) for (let i = 0; i < G.cols; i++) cells.push({ i, j, off: 80 + Math.random() * 760, flash: Math.random() < 0.12 });
       uncover();
+      const flashC = salesColors().accent;
       const t0 = performance.now(), END = 980;
       for (;;) {
         const t = performance.now() - t0;
@@ -188,7 +191,7 @@
         for (const p of cells) {
           if (t >= p.off + 90) continue;
           const x = p.i * G.c, y = p.j * G.c;
-          g.fillStyle = p.flash && t >= p.off ? SALES.accent : cover || "#050505";
+          g.fillStyle = p.flash && t >= p.off ? flashC : cover || "#050505";
           g.fillRect(x, y, G.c + 0.5, G.c + 0.5);
         }
         if (t >= END) break;

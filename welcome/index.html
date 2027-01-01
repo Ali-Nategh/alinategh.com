@@ -21,6 +21,7 @@
     try {
       var th = JSON.parse(localStorage.getItem("an.theme") || "null");
       if (typeof th === "string") document.documentElement.dataset.palette = th;
+      var f = localStorage.getItem("an.salesTheme"); if (f === "cobalt" || f === "night") document.documentElement.dataset.salesTheme = f;
       var s = JSON.parse(sessionStorage.getItem("an.switch") || "null");
       if (s && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); }
     } catch (e) {}
@@ -30,6 +31,7 @@
   <link rel="stylesheet" href="/css/switch.css">
   <link rel="stylesheet" href="/css/welcome.css">
   <script src="/js/switch.js" defer></script>
+  <script src="/js/dotmatrix.js" defer></script>
   <script src="/js/welcome.js" defer></script>
 </head>
 <body>
@@ -62,7 +64,7 @@
       <a class="door door-sales" href="/sales/" data-switch data-transition="expand" data-switch-from=".door-sales" aria-label="The seller: 121% of sales target, looking for BDR and SDR roles. Open the sales page.">
         <span class="tape-strip" aria-hidden="true"></span>
         <span class="door-unit" aria-hidden="true">
-          <span class="unit-lcd"><span class="g">~~~~~~~~</span><span class="t">121%!TGT</span></span>
+          <span class="unit-lcd"><canvas class="door-matrix" id="doorMatrix"></canvas></span>
           <span class="unit-row"><i></i><i></i><i class="go"></i></span>
         </span>
         <span class="door-label">
@@ -74,7 +76,7 @@
       </a>
     </div>
 
-    <p class="ps"><span>P.S.</span> You can switch any time: the <b>$</b> in the developer site's top bar, or the <b>Dev</b> switch on the sales page.</p>
+    <p class="ps"><span>P.S.</span> You can switch any time with the <b>Sales</b> toggle, in the developer site's top bar and on the sales page.</p>
   </main>
 </body>
 </html>

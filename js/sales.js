@@ -5,9 +5,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- the LCD: ten 14-segment characters, "!" is a blank of full width in DSEG ---------- */
-  const W = 10;
-  const seg = (s) => s.toUpperCase().replace(/ /g, "!").padStart(W + (s.match(/\./g) || []).length, "!");
+  /* ---------- the display: ten 5×7 dot-matrix cells (js/dotmatrix.js) ---------- */
   const READOUTS = [
     ["121% TGT", "Average monthly sales target · HUGO BOSS"],
     ["RANK #1", "Top salesperson every month since training"],
@@ -15,7 +13,7 @@
     ["$20K /WK", "Holiday weeks, when the store sells ~$125K a month"],
     ["100+ BOOK", "Clients in my book, tracked in the MOCA CRM"],
     ["2.2 UPT", "Units per transaction at a $200 average sale"],
-    ["92-126%", "The store's target, before and after I coached the team"],
+    ["92>126%", "The store's target, before and after I coached the team"],
     ["115% 27MO", "Average over 27 months at Ralph Lauren"],
     ["4.6/5 APP", "Merchant rating of the SaaS app I helped build"],
   ];
@@ -24,21 +22,20 @@
     ae: ["AE NEXT", "<b>Account Executive · next seat.</b> 121% of target comes from discovery and consultative selling, with a 2.2 UPT from upselling."],
     se: ["SE COMPAT", "<b>Sales Engineer · compatible.</b> A CS degree and two years shipping a SaaS app: I can demo the API and explain it to the buyer."],
   };
-  const lcd = $(".lcd"), text = $("#lcdText"), sub = $("#lcdSub"), fit = $("#roleFit");
+  const lcd = $(".lcd"), canvas = $("#lcdMatrix"), sub = $("#lcdSub"), fit = $("#roleFit");
   const dots = $$(".lcd-dots i");
+  const matrix = canvas && window.DotMatrix ? window.DotMatrix(canvas, { cells: 10 }) : null;
   let idx = 0, timer = 0, userTouched = false;
 
   function show(main, caption, label) {
-    if (!text) return;
-    text.textContent = seg(main);
+    if (matrix) matrix.show(main);
     sub.textContent = caption;
-    lcd.setAttribute("aria-label", label || caption);
-    if (!reduce) { text.classList.remove("flick"); void text.offsetWidth; text.classList.add("flick"); }
+    lcd.setAttribute("aria-label", label || main + ": " + caption);
   }
   function showReadout(i) {
     idx = (i + READOUTS.length) % READOUTS.length;
     const [m, c] = READOUTS[idx];
-    show(m, c, m.replace(/!/g, " ") + ": " + c);
+    show(m, c);
     dots.forEach((d, k) => d.classList.toggle("on", k === idx % dots.length));
   }
   function loop() {
@@ -56,7 +53,22 @@
     userTouched = true; clearTimeout(timer);
     idx = -1;
   }));
-  if (text) { showReadout(0); loop(); }
+  if (lcd) { showReadout(0); loop(); }
+  window.salesUnit = { show };
+
+  /* ---------- finishes: signal (default), cobalt, night ---------- */
+  const FIN_BG = { signal: "#eeebe4", cobalt: "#ecece9", night: "#171715" };
+  const fins = $$(".fin");
+  function setFinish(name, save) {
+    if (!FIN_BG[name]) name = "signal";
+    if (name === "signal") delete document.documentElement.dataset.salesTheme; else document.documentElement.dataset.salesTheme = name;
+    fins.forEach((f) => f.setAttribute("aria-checked", String(f.dataset.fin === name)));
+    const meta = $('meta[name="theme-color"]'); if (meta) meta.content = FIN_BG[name];
+    if (save) try { localStorage.setItem("an.salesTheme", name); } catch {}
+    if (window.miniAli) dispatchEvent(new Event("mini:config"));
+  }
+  setFinish(document.documentElement.dataset.salesTheme || "signal", false);
+  fins.forEach((f) => f.addEventListener("click", () => setFinish(f.dataset.fin, true)));
 
   /* ---------- VU meters: scale 60%–140%, 100% straight up, 1.5° per point ---------- */
   const NS = "http://www.w3.org/2000/svg";
@@ -78,21 +90,49 @@
       if (major) { const [tx, ty] = pt(a, R - 20); el("text", { x: tx, y: ty + 3, class: hot ? "hot" : "" }, g).textContent = v; }
     }
     el("text", { x: CX, y: 70, class: "vu-word" }, g).textContent = "% TARGET";
-    vu.dataset.a = ang(Number(getComputedStyle(vu).getPropertyValue("--v")) || 100);
+    vu.dataset.v = Number(getComputedStyle(vu).getPropertyValue("--v")) || 100;
+    if (!reduce) { $(".vu-read b", vu).textContent = "0%"; $(".vu-needle", vu).style.setProperty("--a", "-60deg"); }
   });
+
+  /* the reading counts up from 0 while the needle follows it (pinned at the stop until 60%),
+     then the needle gives a very small wiggle as it settles on the number */
   function swing(vu) {
-    const needle = $(".vu-needle", vu), target = Number(vu.dataset.a);
-    if (reduce) { needle.style.setProperty("--a", target + "deg"); return; }
-    const t0 = performance.now(), from = -60, D = 1500;
+    const needle = $(".vu-needle", vu), num = $(".vu-read b", vu), target = Number(vu.dataset.v);
+    if (reduce) { needle.style.setProperty("--a", ang(target) + "deg"); num.textContent = target + "%"; return; }
+    const t0 = performance.now(), D = 1700, WIG = 650;
     (function step(now) {
-      const k = Math.min(1, (now - t0) / D);
-      /* a damped spring: overshoots the reading a little and settles, like a real needle */
-      const e = 1 - Math.exp(-5.2 * k) * Math.cos(10 * k);
-      const jitter = k >= 1 ? 0 : (Math.random() - .5) * .6 * (1 - k);
-      needle.style.setProperty("--a", (from + (target - from) * e + jitter).toFixed(2) + "deg");
-      if (k < 1) requestAnimationFrame(step);
+      const t = now - t0;
+      if (t < D) {
+        const k = t / D, e = 1 - Math.pow(1 - k, 3), v = target * e;
+        num.textContent = Math.round(v) + "%";
+        needle.style.setProperty("--a", ang(v).toFixed(2) + "deg");
+      } else {
+        num.textContent = target + "%";
+        const w = Math.min(1, (t - D) / WIG);
+        const wiggle = Math.sin(w * Math.PI * 4) * 1.1 * (1 - w);
+        needle.style.setProperty("--a", (ang(target) + wiggle).toFixed(2) + "deg");
+        if (w >= 1) return;
+      }
+      requestAnimationFrame(step);
     })(t0);
   }
+
+  /* the bold figures in the datasheet count up from 0 too */
+  const sheetNums = $$(".datasheet dd b").map((b) => {
+    const src = b.textContent, parts = [];
+    src.replace(/(\d+(?:\.\d+)?)|([^\d]+)/g, (m, n, t) => { parts.push(n ? { n: parseFloat(n), d: (n.split(".")[1] || "").length } : { t }); });
+    return { b, src, parts };
+  }).filter((x) => x.parts.some((p) => p.n));
+  function countUp(x) {
+    if (reduce) { x.b.textContent = x.src; return; }
+    const t0 = performance.now(), D = 1200;
+    (function step(now) {
+      const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      x.b.textContent = x.parts.map((p) => (p.t !== undefined ? p.t : (p.n * e).toFixed(p.d))).join("");
+      if (k < 1) requestAnimationFrame(step); else x.b.textContent = x.src;
+    })(t0);
+  }
+  if (!reduce) sheetNums.forEach((x) => { x.b.textContent = x.parts.map((p) => (p.t !== undefined ? p.t : (0).toFixed(p.d))).join(""); });
 
   /* ---------- reveals ---------- */
   const revealEls = $$(".reveal");
@@ -103,12 +143,14 @@
       if (!en.isIntersecting) return;
       en.target.classList.add("in");
       if (en.target.classList.contains("vu")) setTimeout(() => swing(en.target), 200);
+      if (en.target.classList.contains("datasheet")) sheetNums.forEach((x, i) => setTimeout(() => countUp(x), i * 60));
       io.unobserve(en.target);
     }), { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
     revealEls.forEach((e) => io.observe(e));
   } else {
     revealEls.forEach((e) => e.classList.add("in"));
     $$(".vu").forEach(swing);
+    sheetNums.forEach(countUp);
   }
 
   /* ---------- manual nav: mark the section in view ---------- */

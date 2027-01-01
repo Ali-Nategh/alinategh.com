@@ -3,7 +3,6 @@
    the sales door is a small version of the sales unit. The notepad itself stays paper in every theme. */
 
 @font-face { font-family: "Archivo"; src: url("../assets/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-@font-face { font-family: "DSEG14"; src: url("../assets/fonts/dseg14-bold.woff2") format("woff2"); font-weight: 700; font-display: block; }
 
 :root {
   --np: #f2efe8; --np-rule: rgba(58, 104, 170, .16); --np-margin: rgba(214, 64, 52, .45);
@@ -75,17 +74,15 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
 :root[data-palette="light"] .door-dev { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -40px rgba(40, 30, 10, .45); }
 
 /* door 2: the seller, a small sales unit */
-.door-sales { background: linear-gradient(160deg, #e6e2da, #d9d5cc 45%, #c7c2b7); color: #161514; box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 40px 70px -40px rgba(40, 30, 10, .55), 0 12px 24px -16px rgba(40, 30, 10, .3); border-radius: 22px; }
+.door-sales { --s-case: #e6e2da, #d9d5cc 45%, #c7c2b7; background: linear-gradient(160deg, var(--s-case)); color: var(--s-ink, #161514); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 40px 70px -40px rgba(40, 30, 10, .55), 0 12px 24px -16px rgba(40, 30, 10, .3); border-radius: 22px; }
 .door-sales .door-title { font-family: var(--archivo); font-weight: 800; font-stretch: 70%; text-transform: uppercase; letter-spacing: -.01em; }
-.door-sales .door-kicker, .door-sales .door-go { color: #d2420f; opacity: 1; }
+.door-sales .door-kicker, .door-sales .door-go { color: var(--s-accent-ink, #d2420f); opacity: 1; }
 .door-unit { display: block; margin: 14px 14px 0; }
 .unit-lcd { position: relative; display: block; border-radius: 12px; padding: 30px 18px; text-align: right; background: radial-gradient(120% 90% at 50% 0%, #1a1c1a, #0f1110 60%); box-shadow: inset 0 0 0 7px #242622, inset 0 8px 24px rgba(0, 0, 0, .8); overflow: hidden; }
-.unit-lcd .g, .unit-lcd .t { display: block; font: 700 clamp(26px, 3.6vw, 44px)/1 "DSEG14", monospace; letter-spacing: .04em; white-space: pre; }
-.unit-lcd .g { color: rgba(255, 176, 58, .08); }
-.unit-lcd .t { position: absolute; right: 18px; top: 30px; color: var(--s-amber); text-shadow: 0 0 14px rgba(255, 160, 40, .55); }
+.door-matrix { display: block; width: 100%; height: auto; aspect-ratio: 47 / 7; --dm-lit: var(--s-amber); --dm-off: color-mix(in srgb, var(--s-amber) 8%, transparent); }
 .unit-row { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 4px 0; }
 .unit-row i { width: 36px; height: 20px; border-radius: 6px; background: linear-gradient(180deg, #f4f2ed, #d2cdc2); box-shadow: 0 1px 0 #fff inset, 0 3px 0 #a39d90; }
-.unit-row i.go { width: 20px; border-radius: 50%; background: linear-gradient(180deg, #ff6a33, #f0500f); box-shadow: 0 3px 0 #a8330a; }
+.unit-row i.go { width: 20px; border-radius: 50%; background: var(--s-orange); box-shadow: 0 3px 0 color-mix(in srgb, var(--s-orange) 60%, #000); }
 
 .ps { margin: clamp(48px, 7vh, 80px) 0 0; font: 400 14px/36px var(--mono); color: var(--np-ink-2); }
 .ps span { font: italic 600 18px/1 var(--display); color: var(--np-pencil); margin-right: 6px; }
@@ -99,3 +96,10 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
   .ps { line-height: 1.7; }
 }
 @media (prefers-reduced-motion: reduce) { .door, .door-go i { transition: none; } .cur { animation: none; } }
+
+/* the sales door wears the sales page's finish */
+:root[data-sales-theme="cobalt"] { --s-orange: #2b4bff; --s-amber: #6ff3d9; --s-accent-ink: #2340e6; }
+:root[data-sales-theme="cobalt"] .door-sales { --s-case: #e7e8e8, #d7d9da 45%, #c3c6c9; }
+:root[data-sales-theme="night"] { --s-orange: #ffb03a; --s-accent-ink: #ffb03a; }
+:root[data-sales-theme="night"] .door-sales { --s-case: #34332f, #2a2926 45%, #201f1d; --s-ink: #efebe2; }
+:root[data-sales-theme="night"] .unit-row i:not(.go) { background: linear-gradient(180deg, #45433e, #33322e); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 3px 0 #12110f; }

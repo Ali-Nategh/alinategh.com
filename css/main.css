@@ -191,6 +191,15 @@ button{font-family:inherit}
   padding:10px 16px; cursor:pointer; transition:transform .2s, border-color .2s, box-shadow .2s; text-decoration:none!important; display:inline-flex; gap:6px; align-items:center}
 .tty-btn:hover{border-color:var(--accent); box-shadow:0 0 22px color-mix(in srgb, var(--accent) 25%, transparent); transform:translateY(-1px)}
 .tty-btn kbd{font:inherit; color:var(--dim)}
+/* the "sales" toggle: off here, on at /sales/ (the same switch sits on the sales page); js/switch.js plays the transition */
+.mode-switch{gap:7px; padding:8px 11px 8px 8px; font-size:11px; letter-spacing:.1em; text-transform:uppercase}
+.mode-switch .ms-l{font-weight:600}
+.ms-track{position:relative; width:34px; height:18px; border-radius:999px; background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line-strong), inset 0 2px 4px rgba(0,0,0,.35); flex:none}
+.ms-thumb{position:absolute; left:2px; top:2px; width:14px; height:14px; border-radius:50%; background:var(--muted); transition:transform .25s cubic-bezier(.3,1.4,.5,1), background .2s, box-shadow .2s}
+.mode-switch:hover .ms-thumb, .mode-switch:focus-visible .ms-thumb{transform:translateX(6px); background:var(--accent); box-shadow:0 0 10px color-mix(in srgb, var(--accent) 55%, transparent)}
+/* room for the toggle: on one-row top bars the theme button shows only its icon (its name is in the tooltip) */
+@media (min-width:961px){ .theme-btn .tlbl{display:none} .theme-btn{padding-inline:12px} .top-right{gap:8px} }
+@media (min-width:961px) and (max-width:1199px){ .mode-switch .ms-l{display:none} .mode-switch{padding-right:8px} }
 .edit-btn{border-color:var(--accent-2)}
 
 /* ---------- hero ---------- */
