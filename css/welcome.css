@@ -97,10 +97,10 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
 }
 @media (prefers-reduced-motion: reduce) { .door, .door-go i { transition: none; } .cur { animation: none; } }
 
-/* the sales door wears the sales page's finish (night by default, set above) */
+/* the sales door wears the sales page's finish (navy and brass by default; the night values are set above) */
 .door-sales .unit-row i:not(.go) { background: linear-gradient(180deg, var(--s-k1, #45433e), var(--s-k2, #33322e)); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 3px 0 #0c0c0b; }
-:root[data-sales-theme="navy"] { --s-orange: #c9a45c; --s-amber: #e6c27a; --s-accent-ink: #d4b06a; --s-ink: #ece6d6; --s-k1: #344061; --s-k2: #263049; }
-:root[data-sales-theme="navy"] .door-sales { --s-case: #263049, #1d2639 45%, #161d2d; }
+:root:not([data-sales-theme]), :root[data-sales-theme="navy"] { --s-orange: #c9a45c; --s-amber: #e6c27a; --s-accent-ink: #d4b06a; --s-ink: #ece6d6; --s-k1: #344061; --s-k2: #263049; }
+:root:not([data-sales-theme]) .door-sales, :root[data-sales-theme="navy"] .door-sales { --s-case: #263049, #1d2639 45%, #161d2d; }
 :root[data-sales-theme="sage"] { --s-orange: #a3c2a0; --s-amber: #9fe3a6; --s-accent-ink: #b0cdab; --s-ink: #e8ebe4; --s-k1: #3f4640; --s-k2: #2f3530; }
 :root[data-sales-theme="sage"] .door-sales { --s-case: #2f3530, #262b27 45%, #1d211e; }
 :root[data-sales-theme="slate"] { --s-orange: #9cc3e0; --s-amber: #a9d8ff; --s-accent-ink: #a8cde8; --s-ink: #e6eaef; --s-k1: #404650; --s-k2: #30353d; }

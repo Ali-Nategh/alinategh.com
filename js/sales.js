@@ -96,24 +96,24 @@
 
   /* ---------- finishes: a dropdown like the developer site's theme menu ---------- */
   const FINISHES = {
-    night: { label: "Night", note: "Graphite and amber", sw: ["#171715", "#ffb03a", "#efebe2"] },
     navy: { label: "Navy & brass", note: "The developer site's colours, quieter", sw: ["#0f1522", "#c9a45c", "#ece6d6"] },
+    night: { label: "Night", note: "Graphite and amber", sw: ["#171715", "#ffb03a", "#efebe2"] },
     sage: { label: "Sage", note: "Green graphite, green display", sw: ["#151816", "#a3c2a0", "#9fe3a6"] },
     slate: { label: "Slate & ice", note: "Cool graphite, pale blue", sw: ["#14171b", "#9cc3e0", "#e6eaef"] },
     ivory: { label: "Ivory & oxblood", note: "The light one", sw: ["#f3f0e8", "#7d2a33", "#1c1a18"] },
   };
   const finBtn = $(".finish-btn"), finMenu = $("#finishMenu");
-  const current = () => document.documentElement.dataset.salesTheme || "night";
+  const current = () => document.documentElement.dataset.salesTheme || "navy";
   function renderFinishes() {
     const cur = current();
     finMenu.innerHTML = '<span class="fm-kicker">Finish</span>' + Object.entries(FINISHES).map(([k, f]) =>
-      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fin="${k}"><span class="sw" aria-hidden="true">${f.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="fm-name">${f.label}${k === "night" ? " <em>default</em>" : ""}</span><small>${f.note}</small></button>`).join("");
+      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fin="${k}"><span class="sw" aria-hidden="true">${f.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="fm-name">${f.label}${k === "navy" ? " <em>default</em>" : ""}</span><small>${f.note}</small></button>`).join("");
   }
   function setFinish(name, save) {
-    if (!FINISHES[name]) name = "night";
-    if (name === "night") delete document.documentElement.dataset.salesTheme; else document.documentElement.dataset.salesTheme = name;
+    if (!FINISHES[name]) name = "navy";
+    if (name === "navy") delete document.documentElement.dataset.salesTheme; else document.documentElement.dataset.salesTheme = name;
     const meta = $('meta[name="theme-color"]'); if (meta) meta.content = FINISHES[name].sw[0];
-    if (save) try { name === "night" ? localStorage.removeItem("an.salesTheme") : localStorage.setItem("an.salesTheme", name); } catch {}
+    if (save) try { name === "navy" ? localStorage.removeItem("an.salesTheme") : localStorage.setItem("an.salesTheme", name); } catch {}
     if (window.miniAli) dispatchEvent(new Event("mini:config"));
     renderFinishes();
   }

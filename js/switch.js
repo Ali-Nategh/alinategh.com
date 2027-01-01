@@ -22,9 +22,9 @@
   const here = pageOf(location.pathname);
 
   /* the developer site's colours follow the visitor's theme, so it leaves them where the other pages can read them */
-  /* the sales page's finish (night by default) decides its colours */
+  /* the sales page's finish (navy and brass by default) decides its colours */
   const FINISHES = { night: { bg: "#171715", accent: "#ffb03a" }, navy: { bg: "#0f1522", accent: "#c9a45c" }, sage: { bg: "#151816", accent: "#a3c2a0" }, slate: { bg: "#14171b", accent: "#9cc3e0" }, ivory: { bg: "#f3f0e8", accent: "#7d2a33" } };
-  const salesColors = () => { let f = "night"; try { f = localStorage.getItem("an.salesTheme") || f; } catch {} return FINISHES[f] || FINISHES.night; };
+  const salesColors = () => { let f = "navy"; try { f = localStorage.getItem("an.salesTheme") || f; } catch {} return FINISHES[f] || FINISHES.navy; };
   function devColors() {
     /* pages that load palettes.css (the developer site, the welcome doors) know the theme's colours themselves */
     const live = getComputedStyle(html).getPropertyValue("--bg-1").trim();
