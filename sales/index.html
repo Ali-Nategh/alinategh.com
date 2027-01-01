@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ali Nategh | Sales</title>
   <meta name="description" content="Ali Nategh: the #1-ranked seller in his store at 121% of monthly target, a computer science graduate and a former SaaS engineer. Looking for BDR and SDR roles in Toronto.">
-  <meta name="theme-color" content="#e7e4dc">
+  <meta name="theme-color" content="#171715">
   <link rel="canonical" href="https://alinategh.com/sales/">
   <meta property="og:type" content="profile">
   <meta property="og:site_name" content="Ali Nategh">
@@ -26,8 +26,8 @@
     /* arriving from another page through a transition: stay covered until js/switch.js plays it in */
     try { var s = JSON.parse(sessionStorage.getItem("an.switch") || "null"); if (s && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); } } catch (e) {}
     document.documentElement.classList.add("js");
-    /* the visitor's finish (signal, cobalt or night), before first paint */
-    try { var f = localStorage.getItem("an.salesTheme"); if (f === "cobalt" || f === "night") document.documentElement.dataset.salesTheme = f; } catch (e) {}
+    /* the visitor's finish (night is the default), before first paint */
+    try { var f = localStorage.getItem("an.salesTheme"); if (/^(navy|sage|slate|ivory)$/.test(f || "")) document.documentElement.dataset.salesTheme = f; } catch (e) {}
     window.__miniCfg = { shirt: "navy" };   /* mini Ali dresses for the sales floor */
   </script>
   <link rel="stylesheet" href="/css/switch.css">
@@ -60,11 +60,9 @@
       </nav>
       <div class="strip-right">
         <span class="clock" aria-label="Local time in Toronto"><i aria-hidden="true"></i>TOR <span id="torTime">--:--</span></span>
-        <div class="finish" role="radiogroup" aria-label="Page colour">
-          <span class="finish-label" aria-hidden="true">Finish</span>
-          <button class="fin" type="button" role="radio" aria-checked="true" data-fin="signal" title="Signal orange" aria-label="Signal orange"><i></i></button>
-          <button class="fin" type="button" role="radio" aria-checked="false" data-fin="cobalt" title="Cobalt blue" aria-label="Cobalt blue"><i></i></button>
-          <button class="fin" type="button" role="radio" aria-checked="false" data-fin="night" title="Night" aria-label="Night"><i></i></button>
+        <div class="finish">
+          <button class="finish-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="finishMenu" title="Finish"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="fb-label">Finish</span></button>
+          <div class="finish-menu" id="finishMenu" role="menu" aria-label="Page finish" hidden></div>
         </div>
         <a class="mode" href="/" data-switch title="Turn sales mode off: the developer site" aria-label="Sales mode is on. Switch to the developer site">
           <span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>
@@ -305,7 +303,7 @@
     <section class="support" id="support" aria-labelledby="support-h">
       <div class="wrap">
         <p class="overline overline-dark reveal">05 · Support</p>
-        <h2 class="reveal" id="support-h">Let's book the first meeting.</h2>
+        <h2 class="reveal" id="support-h">Let's book the first <em>meeting.</em></h2>
         <div class="support-row reveal">
           <a class="support-mail" href="mailto:AliNategh.Pro@gmail.com?subject=Let%27s%20book%20a%20meeting">AliNategh.Pro@gmail.com</a>
           <button class="key key-go" type="button" data-copy="AliNategh.Pro@gmail.com"><span>Copy email</span></button>

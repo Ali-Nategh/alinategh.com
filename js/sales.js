@@ -56,19 +56,44 @@
   if (lcd) { showReadout(0); loop(); }
   window.salesUnit = { show };
 
-  /* ---------- finishes: signal (default), cobalt, night ---------- */
-  const FIN_BG = { signal: "#eeebe4", cobalt: "#ecece9", night: "#171715" };
-  const fins = $$(".fin");
-  function setFinish(name, save) {
-    if (!FIN_BG[name]) name = "signal";
-    if (name === "signal") delete document.documentElement.dataset.salesTheme; else document.documentElement.dataset.salesTheme = name;
-    fins.forEach((f) => f.setAttribute("aria-checked", String(f.dataset.fin === name)));
-    const meta = $('meta[name="theme-color"]'); if (meta) meta.content = FIN_BG[name];
-    if (save) try { localStorage.setItem("an.salesTheme", name); } catch {}
-    if (window.miniAli) dispatchEvent(new Event("mini:config"));
+  /* ---------- finishes: a dropdown like the developer site's theme menu ---------- */
+  const FINISHES = {
+    night: { label: "Night", note: "Graphite and amber", sw: ["#171715", "#ffb03a", "#efebe2"] },
+    navy: { label: "Navy & brass", note: "The developer site's colours, quieter", sw: ["#0f1522", "#c9a45c", "#ece6d6"] },
+    sage: { label: "Sage", note: "Green graphite, green display", sw: ["#151816", "#a3c2a0", "#9fe3a6"] },
+    slate: { label: "Slate & ice", note: "Cool graphite, pale blue", sw: ["#14171b", "#9cc3e0", "#e6eaef"] },
+    ivory: { label: "Ivory & oxblood", note: "The light one", sw: ["#f3f0e8", "#7d2a33", "#1c1a18"] },
+  };
+  const finBtn = $(".finish-btn"), finMenu = $("#finishMenu");
+  const current = () => document.documentElement.dataset.salesTheme || "night";
+  function renderFinishes() {
+    const cur = current();
+    finMenu.innerHTML = '<span class="fm-kicker">Finish</span>' + Object.entries(FINISHES).map(([k, f]) =>
+      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fin="${k}"><span class="sw" aria-hidden="true">${f.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="fm-name">${f.label}${k === "night" ? " <em>default</em>" : ""}</span><small>${f.note}</small></button>`).join("");
   }
-  setFinish(document.documentElement.dataset.salesTheme || "signal", false);
-  fins.forEach((f) => f.addEventListener("click", () => setFinish(f.dataset.fin, true)));
+  function setFinish(name, save) {
+    if (!FINISHES[name]) name = "night";
+    if (name === "night") delete document.documentElement.dataset.salesTheme; else document.documentElement.dataset.salesTheme = name;
+    const meta = $('meta[name="theme-color"]'); if (meta) meta.content = FINISHES[name].sw[0];
+    if (save) try { name === "night" ? localStorage.removeItem("an.salesTheme") : localStorage.setItem("an.salesTheme", name); } catch {}
+    if (window.miniAli) dispatchEvent(new Event("mini:config"));
+    renderFinishes();
+  }
+  function openMenu(open) {
+    finMenu.hidden = !open; finBtn.setAttribute("aria-expanded", String(open));
+    if (open) { renderFinishes(); const on = finMenu.querySelector('[aria-checked="true"]'); if (on) on.focus(); }
+  }
+  if (finBtn && finMenu) {
+    setFinish(current(), false);
+    finBtn.addEventListener("click", (e) => { e.stopPropagation(); openMenu(finMenu.hidden); });
+    finMenu.addEventListener("click", (e) => { const b = e.target.closest("[data-fin]"); if (!b) return; setFinish(b.dataset.fin, true); openMenu(false); finBtn.focus(); });
+    finMenu.addEventListener("keydown", (e) => {
+      const items = $$("[data-fin]", finMenu), i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
+    });
+    document.addEventListener("click", (e) => { if (!finMenu.hidden && !e.target.closest(".finish")) openMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !finMenu.hidden) { openMenu(false); finBtn.focus(); } });
+  }
 
   /* ---------- VU meters: scale 60%–140%, 100% straight up, 1.5° per point ---------- */
   const NS = "http://www.w3.org/2000/svg";
@@ -94,27 +119,43 @@
     if (!reduce) { $(".vu-read b", vu).textContent = "0%"; $(".vu-needle", vu).style.setProperty("--a", "-60deg"); }
   });
 
-  /* the reading counts up from 0 while the needle follows it (pinned at the stop until 60%),
-     then the needle gives a very small wiggle as it settles on the number */
+  /* the reading counts up from 0 while the needle follows it (pinned at the stop until 60%).
+     Once it lands the needle never sits quite still: a small, restless wobble like a gauge on a running engine. */
+  const live = new Set();
   function swing(vu) {
     const needle = $(".vu-needle", vu), num = $(".vu-read b", vu), target = Number(vu.dataset.v);
     if (reduce) { needle.style.setProperty("--a", ang(target) + "deg"); num.textContent = target + "%"; return; }
-    const t0 = performance.now(), D = 1700, WIG = 650;
+    const t0 = performance.now(), D = 1700;
     (function step(now) {
       const t = now - t0;
-      if (t < D) {
-        const k = t / D, e = 1 - Math.pow(1 - k, 3), v = target * e;
-        num.textContent = Math.round(v) + "%";
-        needle.style.setProperty("--a", ang(v).toFixed(2) + "deg");
-      } else {
-        num.textContent = target + "%";
-        const w = Math.min(1, (t - D) / WIG);
-        const wiggle = Math.sin(w * Math.PI * 4) * 1.1 * (1 - w);
-        needle.style.setProperty("--a", (ang(target) + wiggle).toFixed(2) + "deg");
-        if (w >= 1) return;
-      }
+      if (t >= D) { num.textContent = target + "%"; vu._t0 = now; vu._seed = Math.random() * 100; live.add(vu); wake(); return; }
+      const k = t / D, e = 1 - Math.pow(1 - k, 3), v = target * e;
+      num.textContent = Math.round(v) + "%";
+      needle.style.setProperty("--a", ang(v).toFixed(2) + "deg");
       requestAnimationFrame(step);
     })(t0);
+  }
+  let idle = true;
+  function wobble(now) {
+    if (document.hidden || !live.size) { idle = true; return; }
+    live.forEach((vu) => {
+      const t = (now - vu._t0) / 1000, s = vu._seed;
+      /* a landing bounce that settles into a steady flutter made of three uneven sines */
+      const land = Math.exp(-t * 3) * Math.sin(t * 22) * 2.4;
+      const flutter = Math.sin(t * 9.3 + s) * 0.55 + Math.sin(t * 17.1 + s * 2) * 0.3 + Math.sin(t * 3.7 + s * 3) * 0.45;
+      $(".vu-needle", vu).style.setProperty("--a", (ang(Number(vu.dataset.v)) + land + flutter).toFixed(2) + "deg");
+    });
+    requestAnimationFrame(wobble);
+  }
+  function wake() { if (idle && live.size && !document.hidden) { idle = false; requestAnimationFrame(wobble); } }
+  document.addEventListener("visibilitychange", wake);
+  /* stop the wobble for meters scrolled out of view */
+  if ("IntersectionObserver" in window) {
+    const seen = new IntersectionObserver((es) => es.forEach((en) => {
+      const vu = en.target; if (!vu._t0) return;
+      if (en.isIntersecting) { live.add(vu); wake(); } else live.delete(vu);
+    }));
+    $$(".vu").forEach((v) => seen.observe(v));
   }
 
   /* the bold figures in the datasheet count up from 0 too */

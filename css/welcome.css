@@ -7,7 +7,7 @@
 :root {
   --np: #f2efe8; --np-rule: rgba(58, 104, 170, .16); --np-margin: rgba(214, 64, 52, .45);
   --np-ink: #1d1c1a; --np-ink-2: #55524b; --np-pencil: #3a4a78;
-  --s-orange: #ff5a1f; --s-amber: #ffb03a;
+  --s-orange: #ffb03a; --s-amber: #ffb03a; --s-accent-ink: #ffb03a; --s-ink: #efebe2;
   --archivo: "Archivo", "Arial Narrow", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -74,7 +74,7 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
 :root[data-palette="light"] .door-dev { box-shadow: 0 0 0 1px var(--line), 0 30px 60px -40px rgba(40, 30, 10, .45); }
 
 /* door 2: the seller, a small sales unit */
-.door-sales { --s-case: #e6e2da, #d9d5cc 45%, #c7c2b7; background: linear-gradient(160deg, var(--s-case)); color: var(--s-ink, #161514); box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 40px 70px -40px rgba(40, 30, 10, .55), 0 12px 24px -16px rgba(40, 30, 10, .3); border-radius: 22px; }
+.door-sales { --s-case: #34332f, #2a2926 45%, #201f1d; background: linear-gradient(160deg, var(--s-case)); color: var(--s-ink, #161514); box-shadow: 0 1px 0 rgba(255, 255, 255, .1) inset, 0 40px 70px -40px rgba(40, 30, 10, .55), 0 12px 24px -16px rgba(40, 30, 10, .3); border-radius: 22px; }
 .door-sales .door-title { font-family: var(--archivo); font-weight: 800; font-stretch: 70%; text-transform: uppercase; letter-spacing: -.01em; }
 .door-sales .door-kicker, .door-sales .door-go { color: var(--s-accent-ink, #d2420f); opacity: 1; }
 .door-unit { display: block; margin: 14px 14px 0; }
@@ -97,9 +97,14 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
 }
 @media (prefers-reduced-motion: reduce) { .door, .door-go i { transition: none; } .cur { animation: none; } }
 
-/* the sales door wears the sales page's finish */
-:root[data-sales-theme="cobalt"] { --s-orange: #2b4bff; --s-amber: #6ff3d9; --s-accent-ink: #2340e6; }
-:root[data-sales-theme="cobalt"] .door-sales { --s-case: #e7e8e8, #d7d9da 45%, #c3c6c9; }
-:root[data-sales-theme="night"] { --s-orange: #ffb03a; --s-accent-ink: #ffb03a; }
-:root[data-sales-theme="night"] .door-sales { --s-case: #34332f, #2a2926 45%, #201f1d; --s-ink: #efebe2; }
-:root[data-sales-theme="night"] .unit-row i:not(.go) { background: linear-gradient(180deg, #45433e, #33322e); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 3px 0 #12110f; }
+/* the sales door wears the sales page's finish (night by default, set above) */
+.door-sales .unit-row i:not(.go) { background: linear-gradient(180deg, var(--s-k1, #45433e), var(--s-k2, #33322e)); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 3px 0 #0c0c0b; }
+:root[data-sales-theme="navy"] { --s-orange: #c9a45c; --s-amber: #e6c27a; --s-accent-ink: #d4b06a; --s-ink: #ece6d6; --s-k1: #344061; --s-k2: #263049; }
+:root[data-sales-theme="navy"] .door-sales { --s-case: #263049, #1d2639 45%, #161d2d; }
+:root[data-sales-theme="sage"] { --s-orange: #a3c2a0; --s-amber: #9fe3a6; --s-accent-ink: #b0cdab; --s-ink: #e8ebe4; --s-k1: #3f4640; --s-k2: #2f3530; }
+:root[data-sales-theme="sage"] .door-sales { --s-case: #2f3530, #262b27 45%, #1d211e; }
+:root[data-sales-theme="slate"] { --s-orange: #9cc3e0; --s-amber: #a9d8ff; --s-accent-ink: #a8cde8; --s-ink: #e6eaef; --s-k1: #404650; --s-k2: #30353d; }
+:root[data-sales-theme="slate"] .door-sales { --s-case: #30353d, #272c33 45%, #1d2127; }
+:root[data-sales-theme="ivory"] { --s-orange: #7d2a33; --s-amber: #f2b36b; --s-accent-ink: #7d2a33; --s-ink: #1c1a18; --s-k1: #f8f6f1; --s-k2: #dcd7cd; }
+:root[data-sales-theme="ivory"] .door-sales { --s-case: #ebe8e1, #dfdbd2 45%, #cdc8be; }
+:root[data-sales-theme="ivory"] .door-sales .unit-row i:not(.go) { box-shadow: 0 1px 0 #fff inset, 0 3px 0 #aaa396; }
