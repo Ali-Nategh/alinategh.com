@@ -1,47 +1,7 @@
 /* Layout: a concert hall after dark. One 1120px column of glass panels on deep navy; brass for what you touch, claret for what's playing.
    Views: #home (the site), #studio (the music room), and an edit mode over #home for the owner. */
-:root{
-  --bg-0:#04070f; --bg-1:#0a1124; --bg-2:#131d3d;
-  --panel:rgba(14,22,46,.72); --panel-solid:#0c1430; --panel-2:#101a3a;
-  --line:rgba(170,188,255,.12); --line-strong:rgba(226,178,90,.34);
-  --text:#efe8d8; --muted:#a1a9c4; --dim:#69729a;
-  --accent:#e2b25a; --accent-2:#d9607f; --cool:#93b6ff;
-  --on-accent:#170f02;
-  --paper:#f4eddd; --paper-2:#ebe2cd; --ink:#1a1f36; --ink-soft:#6b6a7a;
-  --ok:#7fd6a4; --warn:#f0c264; --bad:#ff7a8a;
-  --display:"Fraunces","Fraunces Fallback","Iowan Old Style","Palatino Linotype",Georgia,serif;
-  --mono:"IBM Plex Mono","Plex Fallback",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  --music:"Noto Music","Bravura Text","Segoe UI Symbol","Apple Symbols",serif;
-  --r-lg:22px; --r-md:14px; --r-sm:10px;
-  --sunk:rgba(0,0,0,.28); --sunk-2:rgba(0,0,0,.2); --hover-wash:rgba(255,255,255,.06); --chip-bg:rgba(255,255,255,.03);
-  color-scheme:dark;
-}
-:root[data-palette="burgundy"]{
-  --bg-0:#0b0306; --bg-1:#1a0810; --bg-2:#2e0f1d;
-  --panel:rgba(40,12,24,.72); --panel-solid:#1d0911; --panel-2:#2a0f1b;
-  --line:rgba(255,196,206,.12); --line-strong:rgba(240,184,130,.36);
-  --text:#f6ebe4; --muted:#c9a8b1; --dim:#8c6672;
-  --accent:#f0b882; --accent-2:#ff7d98; --cool:#ffc6b3; --on-accent:#1d0a03;
-}
-:root[data-palette="terminal"]{
-  --bg-0:#05080b; --bg-1:#0c1218; --bg-2:#0f1922;
-  --panel:rgba(12,19,25,.74); --panel-solid:#0b1117; --panel-2:#0f1820;
-  --line:rgba(120,255,200,.11); --line-strong:rgba(120,255,200,.28);
-  --text:#d7fbe8; --muted:#8aa79b; --dim:#5b6f66;
-  --accent:#3ef5b8; --accent-2:#6cc8ff; --cool:#6cc8ff; --on-accent:#04110c;
-}
 /* CRT theme: the green phosphor palette. Scanlines, grain and vignette are a
    separate intensity (data-crt) and can sit on any theme. */
-:root[data-palette="crt"]{
-  --bg-0:#020806; --bg-1:#07140f; --bg-2:#0d241b;
-  --panel:rgba(6,22,14,.88); --panel-solid:#071610; --panel-2:#0c2218;
-  --line:rgba(130,255,190,.18); --line-strong:rgba(130,255,190,.42);
-  --text:#e7ffef; --muted:#9dccb2; --dim:#6b977f;
-  --accent:#62ffb4; --accent-2:#d6ff73; --cool:#9af6ff; --on-accent:#03140c;
-  --ok:#7dffb4; --warn:#e7ff75; --bad:#ff8d7a;
-  --sunk:rgba(0,0,0,.35); --sunk-2:rgba(0,0,0,.22); --hover-wash:rgba(98,255,180,.08); --chip-bg:rgba(98,255,180,.05);
-  color-scheme:dark;
-}
 :root[data-palette="crt"] body{
   background:
     radial-gradient(120% 80% at 50% 0%, #123528, #07140f 46%, #020806) fixed,
@@ -129,29 +89,7 @@ html.crt-paused .crt-refresh{animation-play-state:paused}
   #crtGrain{display:none!important}
   .crt-lines,.crt-refresh,#crtScan{animation:none!important}
 }
-:root[data-palette="light"]{
-  --bg-0:#dde3ee; --bg-1:#eceff6; --bg-2:#fbfcfe;
-  --panel:rgba(255,255,255,.76); --panel-solid:#ffffff; --panel-2:#f3f5fa;
-  --line:rgba(26,38,82,.13); --line-strong:rgba(155,100,22,.42);
-  --text:#151a31; --muted:#4b5371; --dim:#767d99;
-  --accent:#9b6416; --accent-2:#b2385d; --cool:#2d57c8; --on-accent:#fffaf1;
-  --ok:#24935a; --warn:#a8730e; --bad:#c23a4e;
-  --sunk:rgba(26,38,82,.05); --sunk-2:rgba(26,38,82,.035); --hover-wash:rgba(26,38,82,.06); --chip-bg:rgba(26,38,82,.04);
-  color-scheme:light;
-}
 /* Liquid glass: clear, heavily blurred panels with a bright rim over a colourful wallpaper */
-:root[data-palette="glass"]{
-  --bg-0:#0d1238; --bg-1:#1a1d52; --bg-2:#2b2f78;
-  --panel:rgba(255,255,255,.10); --panel-solid:#262a63; --panel-2:rgba(255,255,255,.14);
-  --line:rgba(255,255,255,.2); --line-strong:rgba(255,255,255,.4);
-  --text:#ffffff; --muted:#dfe3f6; --dim:#aab1d6;
-  --accent:#6cc4ff; --accent-2:#ff7db6; --cool:#8ce8ff; --on-accent:#0b1240;
-  --ok:#5ee6a0; --warn:#ffd166; --bad:#ff7a8a;
-  --sunk:rgba(255,255,255,.07); --sunk-2:rgba(255,255,255,.05); --hover-wash:rgba(255,255,255,.1); --chip-bg:rgba(255,255,255,.08);
-  --rim:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.12), inset 1px 0 0 rgba(255,255,255,.14), inset -1px 0 0 rgba(255,255,255,.14);
-  --lift:0 24px 60px -24px rgba(6,8,40,.55);
-  color-scheme:dark;
-}
 :root[data-palette="glass"] body{
   background:
     radial-gradient(42% 38% at 12% 8%, #ff7ab8 0%, transparent 70%),
