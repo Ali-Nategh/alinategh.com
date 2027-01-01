@@ -49,6 +49,7 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
 .door-label { display: grid; gap: 8px; padding: 22px 24px 24px; border-radius: 0 0 18px 18px; }
 .door-kicker { font: 600 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
 .door-title { font-size: clamp(30px, 3.4vw, 44px); line-height: 1; }
+.door-short { display: none; }
 .door-text { font-size: 14px; line-height: 1.6; opacity: .85; max-width: 44ch; }
 .door-go { margin-top: 10px; font: 600 13px/1 var(--mono); letter-spacing: .06em; display: inline-flex; gap: 8px; align-items: center; }
 .door-go i { font-style: normal; transition: transform .25s; }
@@ -94,6 +95,37 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
   .doors { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .door-dev, .door-sales { transform: none; }
   .ps { line-height: 1.7; }
+}
+/* phones: both doors side by side above the fold, each a compact card */
+@media (max-width: 600px) {
+  body { --mx: 16px; }
+  .pad { padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 20px)); padding-left: calc(var(--mx) + 16px); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: 40px; }
+  .note { margin-bottom: 30px; }
+  .date { line-height: 30px; font-size: 11px; }
+  .note h1 { font-size: clamp(38px, 11vw, 48px); margin-bottom: 8px; }
+  .sub { font-size: 14px; line-height: 26px; }
+  .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .door { border-radius: 14px; }
+  .door-dev { transform: rotate(-1deg); } .door-sales { transform: rotate(.8deg); }
+  .door:hover, .door:focus-visible { transform: translateY(-3px); }
+  .tape-strip { width: 64px; height: 20px; margin-left: -32px; top: -10px; }
+  .door-screen, .door-unit { margin: 10px 10px 0; }
+  .scr-bar { padding: 7px 9px; gap: 5px; } .scr-bar i { width: 7px; height: 7px; } .scr-bar em { display: none; }
+  .scr-body { padding: 10px 10px 12px; font-size: 11px; min-height: 0; gap: 2px; }
+  .scr-body .host, .scr-body .dim { display: none; }
+  .cur { width: 6px; height: 12px; }
+  .unit-lcd { padding: 14px 10px; border-radius: 9px; box-shadow: inset 0 0 0 4px #242622, inset 0 6px 16px rgba(0, 0, 0, .8); }
+  .unit-row { padding: 8px 2px 0; gap: 5px; } .unit-row i { width: 22px; height: 12px; border-radius: 4px; } .unit-row i.go { width: 12px; }
+  .door-label { padding: 12px 12px 14px; gap: 6px; }
+  .door-kicker { font-size: 9.5px; }
+  .door-title { font-size: 22px; }
+  .door-sales .door-title { font-size: 24px; }
+  .door-text { display: none; }
+  .door-short { display: block; font-size: 11.5px; line-height: 1.45; opacity: .85; }
+  .door-dev .door-short { color: var(--muted); opacity: 1; }
+  .door-go { margin-top: 4px; font-size: 12px; }
+  .ps { margin-top: 32px; font-size: 12.5px; line-height: 1.7; }
+  .ps span { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .door, .door-go i { transition: none; } .cur { animation: none; } }
 
