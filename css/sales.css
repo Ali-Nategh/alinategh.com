@@ -93,9 +93,9 @@ body {
   margin: 0; color: var(--ink); font: 400 16px/1.6 var(--mono); overflow-x: hidden;
   background-color: var(--paper);
   /* notepad paper: faint rules, a red margin line */
-  background-image:
-    linear-gradient(90deg, transparent calc(var(--mx) - 1px), var(--margin) calc(var(--mx) - 1px), var(--margin) var(--mx), transparent var(--mx)),
-    repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px);
+  position: relative;
+  /* notepad paper: faint rules (the red margin line is .margin-rule, drawn as the page is read) */
+  background-image: repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px);
   --mx: max(14px, calc((100vw - var(--wrap)) / 2 - 28px));
   transition: background-color .35s, color .35s;
 }
@@ -132,9 +132,19 @@ main, .foot { position: relative; z-index: 1; }
 .badge-name { font: 700 17px/1 var(--display); font-stretch: 85%; letter-spacing: -.005em; display: flex; flex-direction: column; gap: 3px; }
 .badge-name em { font: 500 10px/1 var(--mono); font-style: normal; color: var(--ink-3); letter-spacing: .14em; text-transform: uppercase; }
 .manual-nav { display: flex; gap: 2px; margin: 0 auto; }
-.manual-nav a { text-decoration: none; font: 500 12.5px/1 var(--mono); color: var(--ink-2); padding: 9px 11px; border-radius: 999px; display: flex; gap: 7px; align-items: center; transition: background .2s, color .2s; }
-.manual-nav a b { font-weight: 600; color: var(--accent-ink); font-size: 11px; }
+.manual-nav a { position: relative; text-decoration: none; font: 500 12.5px/1 var(--mono); color: var(--ink-2); padding: 9px 11px; border-radius: 999px; display: flex; gap: 7px; align-items: center; transition: background .2s, color .2s; }
+.manual-nav a b { font-weight: 600; color: var(--accent-ink); font-size: 11px; padding: 2px 4px; margin: -2px -1px; border-radius: 4px; transition: background .3s, color .3s; }
+/* reading progress: each section's link fills as that section is read, and its number turns solid when it's done */
+.manual-nav a::before, .manual-nav a::after { content: ""; position: absolute; left: 11px; right: 11px; bottom: 2px; height: 2px; border-radius: 2px; pointer-events: none; }
+.manual-nav a::before { background: var(--line); }
+.manual-nav a::after { background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
+.manual-nav a.done b { background: var(--accent); color: var(--on-accent); }
 .manual-nav a:hover, .manual-nav a.is-here { background: var(--line); color: var(--ink); }
+.read-bar { display: none; }
+.margin-rule { position: absolute; top: 0; bottom: 0; left: calc(var(--mx) - 1px); width: 1px; z-index: 0; pointer-events: none; background: color-mix(in srgb, var(--margin) 30%, transparent); }
+.margin-rule i { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 55%, transparent); transform-origin: top; transform: scaleY(0); will-change: transform; }
+.margin-rule b { position: absolute; left: -2px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 60%, transparent); transform: translateY(0); will-change: transform; opacity: 0; transition: opacity .4s; }
+.margin-rule.is-drawing b { opacity: 1; }
 .strip-right { display: flex; align-items: center; gap: 18px; flex: none; }
 .clock { font: 500 12px/1 var(--mono); color: var(--ink-2); display: flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
 .clock i { width: 7px; height: 7px; border-radius: 50%; background: #35c46a; box-shadow: 0 0 0 3px rgba(53, 196, 106, .18); }
@@ -389,6 +399,9 @@ h1 .hl { display: block; color: var(--accent); transition: color .35s; }
 }
 @media (max-width: 880px) {
   .manual-nav { display: none; }
+  .read-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; padding: 0 var(--gut-r) 0 var(--gut); }
+  .read-bar i { position: relative; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .read-bar i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; }
   .strip-right { margin-left: auto; }
   .datasheet { grid-template-columns: minmax(0, 1fr); padding: 6px 20px; }
   .datasheet > div:nth-last-child(2) { border-bottom: 1px solid var(--line); }

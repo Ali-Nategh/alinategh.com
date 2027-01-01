@@ -242,6 +242,48 @@
     map.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
   }
 
+  /* ---------- reading progress: the margin line draws down the page, and the manual nav fills
+     section by section (on phones, the five-part bar under the strip) ---------- */
+  const rule = $(".margin-rule"), ink = rule && $("i", rule), nib = rule && $("b", rule);
+  const bars = $$(".read-bar i");
+  const parts = $$(".manual-nav a").map((a, i) => ({ a, bar: bars[i], s: document.getElementById(a.getAttribute("href").slice(1)) })).filter((x) => x.s);
+  let docH = 1, maxY = 1, tops = [], drawn = 0, target = 0, rafR = 0;
+  function measureRead() {
+    docH = document.documentElement.scrollHeight; maxY = Math.max(1, docH - innerHeight);
+    tops = parts.map(({ s }) => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.height]; });
+    readScroll();
+  }
+  function readScroll() {
+    const y = scrollY, f = Math.min(1, y / maxY);
+    /* the pen sits a little below the middle of the screen, and reaches the bottom of the page as you do */
+    target = Math.min(docH, y + innerHeight * (0.62 + 0.38 * f));
+    const line = y + innerHeight * (0.5 + 0.5 * f);
+    parts.forEach((x, i) => {
+      const [top, h] = tops[i] || [0, 1];
+      const p = Math.max(0, Math.min(1, (line - top) / Math.max(1, h)));
+      x.a.style.setProperty("--p", p.toFixed(3));
+      x.a.classList.toggle("done", p >= 0.995);
+      if (x.bar) x.bar.style.setProperty("--p", p.toFixed(3));
+    });
+    if (!rafR) rafR = requestAnimationFrame(drawRule);
+  }
+  function drawRule() {
+    rafR = 0;
+    if (!ink) return;
+    drawn += (target - drawn) * (reduce ? 1 : 0.12);
+    if (Math.abs(target - drawn) < 0.5) drawn = target;
+    ink.style.transform = `scaleY(${(drawn / docH).toFixed(4)})`;
+    nib.style.transform = `translateY(${drawn.toFixed(1)}px)`;
+    rule.classList.toggle("is-drawing", drawn !== target);
+    if (drawn !== target) rafR = requestAnimationFrame(drawRule);
+  }
+  if (rule || parts.length) {
+    addEventListener("scroll", readScroll, { passive: true });
+    addEventListener("resize", measureRead);
+    if ("ResizeObserver" in window) new ResizeObserver(measureRead).observe(document.body);
+    measureRead();
+  }
+
   /* ---------- Toronto clock ---------- */
   const clock = $("#torTime");
   if (clock) {
