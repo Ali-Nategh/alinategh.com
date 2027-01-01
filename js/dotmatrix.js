@@ -2,7 +2,7 @@
    Used by the sales unit (/sales/) and the sales door on /welcome/. Every glyph is drawn here, so
    every character looks as intended (no font quirks).
 
-   const d = DotMatrix(canvas, { cells: 10 });  d.show("121% TGT");
+   const d = DotMatrix(canvas, { cells: 10 });  d.show("121% TGT");  d.marquee("HI SHOPIFY TEAM", done);
    Colours come from the canvas's CSS: --dm-lit (lit dots) and --dm-off (unlit dots). */
 (() => {
   "use strict";
@@ -30,11 +30,13 @@
     "-": "00000 00000 00000 11111 00000 00000 00000", "/": "00000 00001 00010 00100 01000 10000 00000",
     ".": "00000 00000 00000 00000 00000 01100 01100", ":": "00000 01100 01100 00000 01100 01100 00000",
     ">": "01000 00100 00010 00001 00010 00100 01000", "~": "00000 00000 01000 10101 00010 00000 00000",
-    "!": "00100 00100 00100 00100 00100 00000 00100", " ": "00000 00000 00000 00000 00000 00000 00000",
+    "!": "00100 00100 00100 00100 00100 00000 00100", "&": "01100 10010 10100 01000 10101 10010 01101",
+    "'": "01100 00100 01000 00000 00000 00000 00000", ",": "00000 00000 00000 00000 01100 00100 01000", " ": "00000 00000 00000 00000 00000 00000 00000",
   };
   const rows = {};
   for (const k in G) rows[k] = G[k].split(" ").map((r) => r.split("").map(Number));
-  const glyph = (ch) => rows[ch] || rows[String(ch).toUpperCase()] || rows[" "];
+  /* accents fold to their base letter (É → E); anything without a glyph shows as a blank cell */
+  const glyph = (ch) => rows[ch] || rows[String(ch).toUpperCase()] || rows[String(ch).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()] || rows[" "];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   window.DotMatrix = function (canvas, opts = {}) {
@@ -75,7 +77,30 @@
       g.shadowBlur = 0;
       if (t < 260) raf = requestAnimationFrame(draw);
     }
+    /* marquee: text longer than the display scrolls through it once, right to left, then calls done */
+    let mq = 0;
+    function marquee(text, done) {
+      cancelAnimationFrame(raf); cancelAnimationFrame(mq);
+      const str = " ".repeat(N) + String(text).toUpperCase() + " ".repeat(N);
+      const cols = [];
+      for (const ch of str) { const gl = glyph(ch); for (let x = 0; x < 6; x++) cols.push(gl.map((r) => (x < 5 ? r[x] : 0))); }
+      const total = cols.length - COLS, speed = reduce ? 0 : 30; /* columns per second */
+      if (!speed) { show(String(text).slice(0, N)); if (done) setTimeout(done, 2400); return; }
+      const t0 = performance.now();
+      (function step(now) {
+        const off = Math.max(0, Math.min(total, Math.floor(((now - t0) / 1000) * speed)));
+        g.clearRect(0, 0, W, H);
+        g.shadowBlur = 0;
+        for (let c = 0; c < COLS; c++) for (let y = 0; y < ROWS; y++) if (!cols[off + c][y]) dot(c, y, false);
+        g.shadowColor = lit; g.shadowBlur = p * 1.1;
+        for (let c = 0; c < COLS; c++) for (let y = 0; y < ROWS; y++) if (cols[off + c][y]) dot(c, y, true);
+        g.shadowBlur = 0;
+        if (off < total) mq = requestAnimationFrame(step);
+        else { cur = " ".repeat(N); prev = cur; if (done) done(); }
+      })(t0);
+    }
     function show(text) {
+      cancelAnimationFrame(mq);
       const next = pad(text);
       if (next === cur) return;
       prev = cur; cur = next;
@@ -85,6 +110,6 @@
     if ("ResizeObserver" in window) new ResizeObserver(size).observe(canvas); else addEventListener("resize", size);
     new MutationObserver(() => { colors(); t0 = 0; draw(performance.now()); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-sales-theme", "data-palette"] });
     size();
-    return { show, refresh() { colors(); t0 = 0; draw(performance.now()); } };
+    return { show, marquee, refresh() { colors(); t0 = 0; draw(performance.now()); } };
   };
 })();

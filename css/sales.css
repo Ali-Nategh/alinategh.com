@@ -342,7 +342,8 @@ h1 .hl { display: block; color: var(--accent); transition: color .35s; }
 .overline-dark { color: var(--ink-3); }
 .support h2 em { font-style: normal; color: var(--accent); }
 .support h2 { font: 800 clamp(48px, 9vw, 136px)/.86 var(--display); font-stretch: 66%; letter-spacing: -.02em; text-transform: uppercase; margin: 0 0 40px; max-width: 12ch; text-wrap: balance; }
-.support-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 48px; }
+.support-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }
+.support-keys { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
 .support-mail { font: 700 clamp(22px, 3.4vw, 46px)/1.1 var(--display); font-stretch: 90%; text-decoration: none; border-bottom: 3px solid var(--accent); padding-bottom: 4px; overflow-wrap: anywhere; min-width: 0; }
 .support-mail:hover { color: var(--accent-ink); }
 .support-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; border-top: 1px solid var(--dash); padding-top: 22px; }

@@ -41,7 +41,9 @@
   {"@context":"https://schema.org","@type":"Person","name":"Ali Nategh","url":"https://alinategh.com/sales/","jobTitle":"Sales Development Representative candidate","address":{"@type":"PostalAddress","addressLocality":"Toronto","addressRegion":"ON","addressCountry":"CA"},"alumniOf":{"@type":"CollegeOrUniversity","name":"York University"},"sameAs":["https://www.linkedin.com/in/alinategh","https://alinategh.com/"]}
   </script>
 </head>
-<body>
+<!-- data-booking: a scheduling link (Calendly, Google Calendar booking page, Cal.com…). When it's set, every
+     "Book a call" button opens it; when it's empty they fall back to an email. -->
+<body data-booking="">
   <a class="skip" href="#main">Skip to content</a>
 
   <!-- the label strip across the top of the unit -->
@@ -77,11 +79,11 @@
     <section class="cover">
       <div class="wrap cover-grid">
         <div class="pitch">
-          <p class="overline reveal">Operating manual · Model AN-26 · Toronto</p>
+          <p class="overline reveal" id="overline">Operating manual · Model AN-26 · Toronto</p>
           <h1 class="reveal">The seller who <span class="hl">reads the docs.</span></h1>
-          <p class="lede reveal">I'm Ali Nategh. I'm the #1-ranked seller in my store at <b>121%</b> of monthly target, a computer science graduate, and I spent two years as a software engineer on a SaaS app. I'm looking for a <b>BDR or SDR</b> seat in Toronto, with the technical depth to grow into AE or Sales Engineer.</p>
+          <p class="lede reveal" id="lede">I'm Ali Nategh. I'm the #1-ranked seller in my store at <b>121%</b> of monthly target, a computer science graduate, and I spent two years as a software engineer on a SaaS app. I'm looking for a <b>BDR or SDR</b> seat in Toronto, with the technical depth to grow into AE or Sales Engineer.</p>
           <div class="cta reveal">
-            <a class="key key-go" href="mailto:AliNategh.Pro@gmail.com?subject=Let%27s%20book%20a%20meeting"><span>Book a meeting</span></a>
+            <a class="key key-go" data-book href="mailto:AliNategh.Pro@gmail.com?subject=Let%27s%20book%20a%20meeting"><span>Book a call</span></a>
             <a class="key" href="https://www.linkedin.com/in/alinategh" target="_blank" rel="noopener"><span>LinkedIn ↗</span></a>
             <button class="key key-flat" type="button" data-copy="AliNategh.Pro@gmail.com"><span>Copy email</span></button>
           </div>
@@ -92,7 +94,7 @@
           <div class="unit-top">
             <span class="plate">AN-26 <small>SALES UNIT</small></span>
             <span class="led" title="Powered on" aria-hidden="true"></span>
-            <span class="serial">SN 2026-TOR-0121</span>
+            <span class="serial" id="serial">SN 2026-TOR-0121</span>
           </div>
           <div class="lcd" role="img" aria-live="polite" aria-label="121% average monthly sales target">
             <canvas class="lcd-matrix" id="lcdMatrix" aria-hidden="true"></canvas>
@@ -306,7 +308,10 @@
         <h2 class="reveal" id="support-h">Let's book the first <em>meeting.</em></h2>
         <div class="support-row reveal">
           <a class="support-mail" href="mailto:AliNategh.Pro@gmail.com?subject=Let%27s%20book%20a%20meeting">AliNategh.Pro@gmail.com</a>
-          <button class="key key-go" type="button" data-copy="AliNategh.Pro@gmail.com"><span>Copy email</span></button>
+        </div>
+        <div class="support-keys reveal">
+          <a class="key key-go" data-book href="mailto:AliNategh.Pro@gmail.com?subject=Let%27s%20book%20a%20meeting"><span>Book a 15-min call</span></a>
+          <button class="key key-flat" type="button" data-copy="AliNategh.Pro@gmail.com"><span>Copy email</span></button>
         </div>
         <dl class="support-meta reveal">
           <div><dt>Response time</dt><dd>Within a day</dd></div>

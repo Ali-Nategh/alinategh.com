@@ -53,8 +53,46 @@
     userTouched = true; clearTimeout(timer);
     idx = -1;
   }));
-  if (lcd) { showReadout(0); loop(); }
+  /* ---------- personal links: /sales/?for=Shopify greets that company ---------- */
+  const clean = (v) => String(v || "").replace(/[^\p{L}\p{N} &.'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 32);
+  let company = clean(new URLSearchParams(location.search).get("for"));
+  try { if (company) sessionStorage.setItem("an.for", company); else company = clean(sessionStorage.getItem("an.for")); } catch {}
+  if (company) {
+    document.title = `Ali Nategh | Sales · for ${company}`;
+    const over = $("#overline"); if (over) over.textContent = `Operating manual · Prepared for the ${company} team`;
+    const serial = $("#serial"); if (serial) serial.textContent = ("For " + company).toUpperCase().slice(0, 26);
+    const lede = $("#lede");
+    if (lede) { const hi = document.createElement("b"); hi.textContent = `Hi, ${company} team. `; lede.prepend(hi); }
+    setTimeout(() => { if (window.miniAli) try { window.miniAli.say(`Hi, ${company}!`); } catch {} }, 2600);
+  }
+
+  if (lcd) {
+    if (company && matrix) {
+      const hello = `HI ${company} TEAM`;
+      sub.textContent = `Prepared for the ${company} team`;
+      lcd.setAttribute("aria-label", `Hi ${company} team`);
+      if (hello.length <= 10) { matrix.show(hello); setTimeout(() => { if (!userTouched) { showReadout(0); loop(); } }, 2600); }
+      else matrix.marquee(hello, () => { if (!userTouched) { showReadout(0); loop(); } });
+    } else { showReadout(0); loop(); }
+  }
   window.salesUnit = { show };
+
+  /* ---------- booking: body[data-booking] holds a scheduling link; without one, the buttons send an email ---------- */
+  const booking = (document.body.dataset.booking || "").trim();
+  $$("[data-book]").forEach((a) => {
+    if (/^https:\/\//.test(booking)) {
+      let url = booking;
+      try {
+        const u = new URL(booking);
+        /* Calendly and Cal.com keep utm fields on the booking, so you can see which link it came from */
+        if (/(^|\.)(calendly\.com|cal\.com)$/.test(u.hostname)) { u.searchParams.set("utm_source", "alinategh.com"); if (company) u.searchParams.set("utm_campaign", company); }
+        url = u.href;
+      } catch {}
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+    } else if (company) {
+      a.href = "mailto:AliNategh.Pro@gmail.com?subject=" + encodeURIComponent(`Let's book a call (${company})`);
+    }
+  });
 
   /* ---------- finishes: a dropdown like the developer site's theme menu ---------- */
   const FINISHES = {
