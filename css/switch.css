@@ -1,0 +1,44 @@
+/* switch.css — layers for the page-to-page transitions (js/switch.js). Loaded by every page that can switch. */
+
+/* arriving through a switch: cover the page until switch.js plays the "in" half */
+html.sw-in::after { content: ""; position: fixed; inset: 0; z-index: 2147483000; background: var(--sw-cover, #000); }
+
+.sw-layer { position: fixed; inset: 0; z-index: 2147482000; pointer-events: none; }
+.sw-canvas { width: 100vw; height: 100vh; }
+.sw-sheet { will-change: transform, clip-path, opacity; }
+.sw-black { background: #000; }
+
+/* boot: dim the page, raise a small console with a power key */
+.sw-dim { background: color-mix(in srgb, var(--paper, #e7e4dc) 55%, transparent); -webkit-backdrop-filter: blur(6px) saturate(.8); backdrop-filter: blur(6px) saturate(.8); opacity: 0; transition: opacity .3s; pointer-events: auto; }
+.sw-dim.is-on { opacity: 1; }
+.sw-power { display: grid; place-items: center; }
+.sw-power-card {
+  position: relative; width: min(340px, 82vw); padding: 18px 18px 64px; border-radius: 22px;
+  background: linear-gradient(180deg, var(--case-hi, #f4f2ed), var(--case-2, #d8d4cb)); border: 1px solid var(--edge, rgba(0, 0, 0, .12));
+  box-shadow: 0 1px 0 #fff inset, 0 -2px 0 rgba(0, 0, 0, .08) inset, 0 40px 80px -30px rgba(0, 0, 0, .45);
+  transform: translateY(24px) scale(.96); opacity: 0; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s;
+}
+.sw-power-card.is-on { transform: none; opacity: 1; }
+.sw-screen { position: relative; height: 150px; border-radius: 10px; background: #0b0c0b; box-shadow: inset 0 0 0 6px #1c1d1b, inset 0 0 30px rgba(0, 0, 0, .9); overflow: hidden; display: grid; place-items: center; }
+.sw-screen-line { width: 0; height: 2px; background: #e9f7ff; box-shadow: 0 0 12px 3px rgba(160, 210, 255, .8); transition: width .25s ease-out; }
+.sw-power-card.is-live .sw-screen { background: #0a1124; transition: background .3s .15s; }
+.sw-power-card.is-live .sw-screen-line { width: 86%; }
+.sw-power-row { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.sw-power-label { font: 600 11px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .16em; color: var(--ink-3, #55524b); }
+.sw-power-key { width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; background: radial-gradient(circle at 50% 35%, var(--key-1, #fbfaf7), var(--key-2, #cfcac0)); box-shadow: 0 3px 0 var(--key-s, #aaa59a), 0 8px 16px -6px rgba(0, 0, 0, .4); display: grid; place-items: center; transition: transform .12s, box-shadow .12s; }
+.sw-power-key i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8a857b; border-top-color: transparent; position: relative; }
+.sw-power-key i::after { content: ""; position: absolute; left: 50%; top: -5px; width: 2px; height: 9px; margin-left: -1px; background: #8a857b; }
+.sw-power-key.is-down { transform: translateY(3px); box-shadow: 0 0 0 #aaa59a, 0 4px 10px -6px rgba(0, 0, 0, .4); }
+.sw-power-key.is-down i { border-color: var(--accent, #ff5a1f); border-top-color: transparent; }
+.sw-power-key.is-down i::after { background: var(--accent, #ff5a1f); }
+html.sw-booting #mini { z-index: 2147482500 !important; }
+.sw-lane { position: absolute; left: 50%; bottom: 0; width: 160px; height: 60px; transform: translateX(-50%); }
+
+/* boot, landing: the CRT switching on */
+.sw-half { height: 50vh; will-change: transform; }
+.sw-half-top { bottom: auto; }
+.sw-half-bot { top: auto; }
+.sw-crt-line { top: 50%; bottom: auto; height: 2px; margin-top: -1px; background: #eaf6ff; box-shadow: 0 0 18px 4px rgba(150, 205, 255, .85); transform: scaleX(0); transform-origin: center; }
+.sw-boot-text { display: grid; place-items: center; font: 500 14px "IBM Plex Mono", ui-monospace, monospace; color: #8fe3b0; letter-spacing: .04em; }
+
+@media (prefers-reduced-motion: reduce) { .sw-power-card, .sw-dim { transition: none; } }

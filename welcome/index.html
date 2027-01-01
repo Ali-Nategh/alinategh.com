@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ali Nategh | Welcome</title>
+  <meta name="description" content="Ali Nategh: pick a door. The developer (full-stack software engineer) or the seller (121% of sales target, looking for BDR and SDR roles).">
+  <meta name="theme-color" content="#f2efe8">
+  <link rel="canonical" href="https://alinategh.com/welcome/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ali Nategh">
+  <meta property="og:title" content="Ali Nategh | Two doors">
+  <meta property="og:description" content="The developer or the seller: pick the Ali you came to meet.">
+  <meta property="og:url" content="https://alinategh.com/welcome/">
+  <meta property="og:image" content="https://alinategh.com/assets/og-sales.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/blend-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/blend-180.png">
+  <script>
+    /* the developer door wears the visitor's theme from the developer site, set before first paint */
+    try {
+      var th = JSON.parse(localStorage.getItem("an.theme") || "null");
+      if (typeof th === "string") document.documentElement.dataset.palette = th;
+      var f = localStorage.getItem("an.salesTheme"); if (/^(night|sage|slate|ivory)$/.test(f || "")) document.documentElement.dataset.salesTheme = f;
+      var s = JSON.parse(sessionStorage.getItem("an.switch") || "null");
+      if (s && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/palettes.css">
+  <link rel="stylesheet" href="/css/switch.css">
+  <link rel="stylesheet" href="/css/welcome.css">
+  <script src="/js/switch.js" defer></script>
+  <script src="/js/dotmatrix.js" defer></script>
+  <script src="/js/welcome.js" defer></script>
+</head>
+<body>
+  <main class="pad">
+    <header class="note">
+      <p class="date">Toronto · <span id="today">2027</span></p>
+      <h1 id="hello">Hi, I'm Ali.</h1>
+      <p class="sub"><span id="intro">I write software and I sell.</span> <span class="scrawl">Which one did you come to meet?</span></p>
+    </header>
+
+    <div class="doors">
+      <a class="door door-dev" href="/" data-switch data-transition="expand" data-switch-from=".door-dev" aria-label="The developer: full-stack software engineer. Open the developer site.">
+        <span class="tape-strip" aria-hidden="true"></span>
+        <span class="door-screen" aria-hidden="true">
+          <span class="scr-bar"><i></i><i></i><i></i><em>~/ali</em></span>
+          <span class="scr-body">
+            <span class="ln"><b>ali@dev</b>:<u>~</u>$ whoami</span>
+            <span class="ln dim">full-stack engineer · CS grad</span>
+            <span class="ln"><b>ali@dev</b>:<u>~</u>$ ls projects<span class="cur"></span></span>
+          </span>
+        </span>
+        <span class="door-label">
+          <span class="door-kicker">Door 1</span>
+          <span class="door-title">The developer</span>
+          <span class="door-text">Full-stack engineer with a CS degree and two years on a SaaS app. Projects, a terminal, a music studio and AliOS.</span>
+          <span class="door-go">Enter <i aria-hidden="true">→</i></span>
+        </span>
+      </a>
+
+      <a class="door door-sales" href="/sales/" data-switch data-transition="expand" data-switch-from=".door-sales" aria-label="The seller: 121% of sales target, looking for BDR and SDR roles. Open the sales page.">
+        <span class="tape-strip" aria-hidden="true"></span>
+        <span class="door-unit" aria-hidden="true">
+          <span class="unit-lcd"><canvas class="door-matrix" id="doorMatrix"></canvas></span>
+          <span class="unit-row"><i></i><i></i><i class="go"></i></span>
+        </span>
+        <span class="door-label">
+          <span class="door-kicker">Door 2</span>
+          <span class="door-title">The seller</span>
+          <span class="door-text" id="salesText">#1-ranked seller at 121% of monthly target, looking for a BDR or SDR seat. The numbers, the cycle and the record.</span>
+          <span class="door-go">Enter <i aria-hidden="true">→</i></span>
+        </span>
+      </a>
+    </div>
+
+    <p class="ps"><span>P.S.</span> You can switch any time with the <b>Sales</b> toggle, in the developer site's top bar and on the sales page.</p>
+  </main>
+</body>
+</html>
