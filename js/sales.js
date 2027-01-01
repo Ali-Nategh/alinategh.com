@@ -163,7 +163,7 @@
   function swing(vu) {
     const needle = $(".vu-needle", vu), num = $(".vu-read b", vu), target = Number(vu.dataset.v);
     if (reduce) { needle.style.setProperty("--a", ang(target) + "deg"); num.textContent = target + "%"; return; }
-    const t0 = performance.now(), D = 1700;
+    const t0 = performance.now(), D = 2600;
     (function step(now) {
       const t = now - t0;
       if (t >= D) { num.textContent = target + "%"; vu._t0 = now; vu._seed = Math.random() * 100; live.add(vu); wake(); return; }
@@ -204,7 +204,7 @@
   }).filter((x) => x.parts.some((p) => p.n));
   function countUp(x) {
     if (reduce) { x.b.textContent = x.src; return; }
-    const t0 = performance.now(), D = 1200;
+    const t0 = performance.now(), D = 1900;
     (function step(now) {
       const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
       x.b.textContent = x.parts.map((p) => (p.t !== undefined ? p.t : (p.n * e).toFixed(p.d))).join("");
