@@ -77,6 +77,16 @@
   };
   const ease = (k) => 1 - Math.pow(1 - k, 3);
   const frame = () => new Promise(requestAnimationFrame);
+  /* js/realism.js (the ink, the hand and the paper physics for "sign"), fetched the first time it's needed */
+  const BASE = (document.currentScript && document.currentScript.src) || location.href;
+  let realP = null;
+  const real = () => realP || (realP = new Promise((res) => {
+    if (window.swReal) return res(window.swReal);
+    const s = document.createElement("script"); s.src = new URL("realism.js", BASE).href; s.async = true;
+    s.onload = () => res(window.swReal || null); s.onerror = () => res(null);
+    document.head.appendChild(s); setTimeout(() => res(window.swReal || null), 2500);
+  }));
+  const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
   /* a grid of square cells over the viewport; the $ is drawn once and sampled into cells */
   function grid() {
@@ -165,8 +175,16 @@
     svg.appendChild(g);
     SIG.paths.forEach((d) => { const p = inkPath(d, (2.6 / sx).toFixed(3)); g.appendChild(p); p.style.opacity = shown ? 1 : 0; if (shown) hidePath(p, true); });
   }
-  function drawSwoop(svg, ex, ey, W, H, M, shown) {
-    return hidePath(svg.appendChild(inkPath(`M${ex} ${ey} C${ex + 40} ${ey + 30} ${W * 0.55} ${H * 0.9} ${W * 0.3} ${H * 0.66} S ${M + 20} ${H * 0.08} ${M} ${H * 0.05}`)), shown);
+  const swoopD = (ex, ey, W, H, M) => `M${ex} ${ey} C${ex + 40} ${ey + 30} ${W * 0.55} ${H * 0.9} ${W * 0.3} ${H * 0.66} S ${M + 20} ${H * 0.08} ${M} ${H * 0.05}`;
+  function drawSwoop(svg, ex, ey, W, H, M, shown) { return hidePath(svg.appendChild(inkPath(swoopD(ex, ey, W, H, M))), shown); }
+  /* where the signature sits: centred, a little above the middle */
+  const sigBox = (W, H) => { const sw = Math.min(W * 0.78, 760), s = sw / SIG.w; return { x0: (W - sw) / 2, y0: H * 0.42 - (SIG.h * s) / 2, s }; };
+  /* the back of a sheet: the same paper, a shade lighter (or darker, for a light page) */
+  function paperBack(c) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return "#2a3350";
+    const v = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)), lum = (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255;
+    const to = lum < 0.5 ? 255 : 0, k = lum < 0.5 ? 0.11 : 0.07;
+    return "#" + v.map((x) => Math.round(x + (to - x) * k).toString(16).padStart(2, "0")).join("");
   }
   /* the torn paper edge: fibres along the tear on the sheet's side */
   function drawFibres(svg, tear, shown) {
@@ -181,7 +199,41 @@
        while the page frosts over into a sheet of its own colour. That sheet, with the signature and the pen
        exactly where they are, is what the sales page shows first (a picture on the cover), so the hand-off
        is seamless; the tear happens there, with the sales page underneath */
+    /* the real thing: a fountain pen writes the signature in ink (js/realism.js: an angled nib, a human pace, a
+       hand that swings the barrel through each letter), sweeps up to the margin, and the frosted page, its
+       ink and the pen are handed to the sales page as a picture */
     async sign(from, to) {
+      const R = await real();
+      if (!R) return OUT.signFlat(from, to);
+      const W = innerWidth, H = innerHeight, M = salesMargin(W), bg = devColors().bg;
+      const stop = skippable();
+      const dim = layer("sw-sign-dim", { background: `color-mix(in srgb, ${bg} 45%, transparent)` });
+      const halo = layer("sw-sign-halo"); halo.style.setProperty("--hy", (H * 0.42).toFixed(0) + "px");
+      const inkL = layer("sw-fx"); const cv = document.createElement("canvas"); cv.className = "sw-ink"; inkL.appendChild(cv);
+      const ink = new R.Ink(cv, { color: inkColor(), width: 3.1, nib: 40, skip: () => skipped });
+      const pen = makePen(), hand = new R.Hand(pen, { lean: 30 });
+      const b = sigBox(W, H), strokes = SIG.paths.map((d) => R.sample(d, b.x0, b.y0, b.s));
+      try {
+        halo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out", fill: "forwards" });
+        await dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out", fill: "forwards" }).finished;
+        hand.rest(W + 90, H + 170, 1); pen.style.opacity = 1;
+        await hand.hop(strokes[0][0][0], strokes[0][0][1], 560, 1, () => skipped);
+        await ink.strokes(strokes, hand, { vmax: 1900 });
+        /* the flourish: one quick, lighter stroke up to the top of the margin, while the page frosts over */
+        const sw = R.sample(swoopD(hand.x, hand.y, W, H, M), 0, 0, 1, 1.6);
+        await ink.stroke(sw, hand, { vmax: 2500, pressure: 0.82, blob: false, progress: (k) => { dim.style.background = `color-mix(in srgb, ${bg} ${(45 + 55 * k * k).toFixed(1)}%, transparent)`; } });
+        if (!skipped) await ink.settle(170);
+      } finally { stop(); }
+      dim.style.background = bg; ink.dry();
+      /* the picture the sales page opens on: this sheet's ink, and the pen exactly as it is */
+      const inkURL = cv.toDataURL("image/png"), p = hand.pose();
+      const picture = `<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="${p.shx.toFixed(1)}" dy="${p.shy.toFixed(1)}" stdDeviation="${(p.shb / 2).toFixed(1)}" flood-color="#000" flood-opacity=".45"/></filter></defs><image href="${inkURL}" xlink:href="${inkURL}" x="0" y="0" width="${W}" height="${H}"/><g filter="url(#s)"><g transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.ang.toFixed(2)}) scale(${p.sx.toFixed(3)} ${p.sy.toFixed(3)})"><svg x="-19" y="-232" width="38" height="236" viewBox="0 0 38 236" overflow="visible">${PEN.replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg></g></g></svg>`;
+      ink.destroy();
+      return { cover: bg, picture: "data:image/svg+xml," + encodeURIComponent(picture), ink: inkURL, hand: hand.state(), pen: [hand.x, hand.y, hand.angle], skip: skipped, W, H };
+    },
+
+    /* without js/realism.js: the same, drawn with SVG strokes */
+    async signFlat(from, to) {
       const W = innerWidth, H = innerHeight, M = salesMargin(W), bg = devColors().bg;
       const stop = skippable();
       const dim = layer("sw-sign-dim", { background: `color-mix(in srgb, ${bg} 45%, transparent)` });
@@ -293,7 +345,93 @@
   const IN = {
     /* the sheet from the developer page, signature and all: the pen glides straight down the margin, the paper
        tears along it, the sheet is carried off to the upper right and the stub peels away to the left */
+    /* the paper, for real (js/realism.js): the torn sheet is a cloth of particles held together by stretch,
+       shear and bend constraints, drawn in 3D. While the pen is still tearing down the margin, an unseen hand
+       pinches the top-left corner and lifts it; once the tear is through, it pulls the corner over toward the
+       middle right, the sheet folds over (its back shows, the ink faintly through it) and follows, sliding and
+       lifting off the page, shadow and all. The stub peels away to the left. */
     async sign(cover, st) {
+      const W = innerWidth, H = innerHeight, M = salesMargin(W);
+      const R = st && st.ink && st.hand && st.W === W && st.H === H ? await real() : null;
+      if (!R || !R.Paper.supported()) return IN.signFlat(cover, st);
+      if (st.skip) { uncover(); return; }
+      const tear = tearPoints(W, H, M), pts = tear.pts;
+      let img; try { img = await loadImg(st.ink); } catch { return IN.signFlat(cover, st); }
+      const x0 = Math.floor(Math.min(...pts.map((q) => q[0])) - 4), rect = { x: x0, y: 0, w: W - x0, h: H };
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const sheetCanvas = () => { const c = document.createElement("canvas"); c.width = Math.round(rect.w * dpr); c.height = Math.round(H * dpr); const g = c.getContext("2d"); g.scale(dpr, dpr); g.translate(-x0, 0); return [c, g]; };
+      /* the sheet's picture: its colour and ink, cut along the tear */
+      const [tex, tg] = sheetCanvas();
+      tg.beginPath(); [...pts].reverse().forEach(([x, y], i) => (i ? tg.lineTo(x, y) : tg.moveTo(x, y))); tg.lineTo(W + 40, -20); tg.lineTo(W + 40, H + 20); tg.closePath(); tg.clip();
+      tg.fillStyle = cover; tg.fillRect(x0, 0, rect.w, H); tg.drawImage(img, 0, 0, W, H);
+      /* the torn edge: pale fibres along it, with a few loose hairs */
+      const [fib, fg] = sheetCanvas();
+      let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      fg.strokeStyle = "#fff"; fg.lineCap = "round"; fg.lineWidth = 1.7; fg.beginPath(); pts.forEach(([x, y], i) => (i ? fg.lineTo(x + 1.3, y) : fg.moveTo(x + 1.3, y))); fg.stroke();
+      fg.lineWidth = 0.7; fg.globalAlpha = 0.8;
+      for (let i = 1; i < pts.length; i++) for (let j = 0; j < 3; j++) { const t = rnd(), x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t; fg.beginPath(); fg.moveTo(x + 1, y); fg.lineTo(x - 1.5 - rnd() * 3.5, y + (rnd() - 0.5) * 5); fg.stroke(); }
+      let paper; try { paper = new R.Paper({ rect, tex, fib, back: paperBack(cover), front: cover }); } catch { return IN.signFlat(cover, st); }
+      paper.draw({ tearV: 0 });
+      /* the stub, the margin line and the pen */
+      const stub = layer("sw-tear"); const stubPiece = document.createElement("div"); stubPiece.className = "sw-tear-piece";
+      Object.assign(stubPiece.style, { background: `url("${st.ink}") 0 0 / ${W}px ${H}px no-repeat, ${cover}`, clipPath: tear.stubClip }); stub.appendChild(stubPiece);
+      const lineL = layer("sw-fx"); const lcv = document.createElement("canvas"); lcv.className = "sw-ink"; lineL.appendChild(lcv);
+      const ink = new R.Ink(lcv, { color: inkColor(), width: 2.6, nib: 40, skip: () => skipped });
+      const pen = makePen(), hand = new R.Hand(pen, { lean: 30 }); hand.restore(st.hand); pen.style.opacity = 1;
+      await frame();
+      uncover();
+      const stop = skippable();
+      const cx = x0 + 16, cy = 12, pinchR = Math.max(20, Math.min(W, H) * 0.05);
+      /* the corner's path: lifted while the tear runs, pulled over to the middle right, then away */
+      const keys = [[0, cx, cy, 0], [0.55, cx + W * 0.05, cy + H * 0.04, H * 0.15], [1.45, W * 0.72, H * 0.48, H * 0.3], [2.2, W * 1.55, H * 0.34, H * 0.52], [2.6, W * 2.3, H * 0.2, H * 0.6]];
+      const at = (t) => {
+        let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+        const a = keys[Math.max(0, i - 1)], b = keys[i], c = keys[i + 1], d = keys[Math.min(keys.length - 1, i + 2)];
+        const u = Math.max(0, Math.min(1, (t - b[0]) / (c[0] - b[0]))), u2 = u * u, u3 = u2 * u;
+        return [1, 2, 3].map((j) => { const m0 = ((c[j] - a[j]) / 2), m1 = ((d[j] - b[j]) / 2); return (2 * u3 - 3 * u2 + 1) * b[j] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * c[j] + (u3 - u2) * m1; });
+      };
+      let tearDone = false, tPull = null, tEnd = null;
+      const line = [];
+      for (let y = H * 0.05; y <= H + 40; y += 2) line.push([M, y]);
+      const tearing = ink.stroke(line, hand, { vmax: H * 1.45, pressure: 0.92, blob: false }).then(() => {
+        tearDone = true;
+        hand.hop(W * 0.5, H + 320, 620, 1, () => skipped).then(() => { pen.style.opacity = 0; });
+      });
+      let stubT = null;
+      try {
+        await new Promise((done) => {
+          let last = performance.now();
+          const loop = (now) => {
+            const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+            if (skipped) return done();
+            const ty = hand.y, frac = Math.max(0, Math.min(1, (ty - H * 0.05) / (H * 0.95)));
+            /* the pinch starts a third of the way down the tear */
+            if (tPull === null && frac > 0.33) { tPull = now; paper.pinch(cx, cy, pinchR); }
+            paper.pins = tearDone ? null : (k, x, y) => x < x0 + rect.w * 0.035 && y > ty + 8;
+            if (tPull !== null) { const [gx, gy, gz] = at((now - tPull) / 1000); paper.pull(gx, gy, gz); }
+            paper.step(dt);
+            paper.draw({ tearV: tearDone ? 1 : frac });
+            /* the stub goes once the sheet is well on its way */
+            if (tearDone && stubT === null) stubT = now + 280;
+            if (stubT !== null && now > stubT) {
+              const k = Math.min(1, (now - stubT) / 820), e = k * k * (3 - 2 * k);
+              stub.style.transformOrigin = `0 ${H}px`; stub.style.transform = stubPeel(e, M, H);
+              stub.style.filter = `drop-shadow(${6 + 14 * e}px ${10 * e}px ${8 + 14 * e}px rgba(0,0,0,${0.3 * (1 - e)}))`;
+              lineL.style.opacity = String(1 - e);
+            }
+            const gone = tPull !== null && (now - tPull) / 1000 > 1.6 && paper.onScreen() < 0.005;
+            if (gone && tEnd === null) tEnd = now;
+            if ((tEnd !== null && stubT !== null && now - stubT > 820) || (tPull !== null && now - tPull > 4200)) return done();
+            requestAnimationFrame(loop);
+          };
+          requestAnimationFrame(loop);
+        });
+        await tearing;
+      } finally { stop(); ink.destroy(); paper.destroy(); [stub, lineL, pen].forEach((e) => e.remove()); }
+    },
+
+    /* without WebGL (or after a resize): the sheet is carried off in 2D */
+    async signFlat(cover, st) {
       const W = innerWidth, H = innerHeight, M = salesMargin(W);
       const tear = tearPoints(W, H, M);
       const wrap = layer("sw-tear");
@@ -301,12 +439,16 @@
       const stub = layer("sw-tear"); const stubPiece = document.createElement("div"); stubPiece.className = "sw-tear-piece"; stubPiece.style.background = cover; stubPiece.style.clipPath = tear.stubClip; stub.appendChild(stubPiece);
       const ink = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); sheet.appendChild(ink);
       const stubInk = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); stubPiece.appendChild(stubInk);
-      /* the same ink as on the developer page (the window may have changed size: then it is simply redrawn) */
+      /* the same ink as on the developer page (its picture; or, if the window changed size, redrawn) */
       const same = st && st.W === W && st.H === H;
-      drawSignature(ink, W, H, true);
-      const paths = [...ink.querySelectorAll(".sw-sig path")], last = paths[paths.length - 1];
-      const [ex, ey] = same && st.pen ? screenPt(last, last.getTotalLength()) : screenPt(last, last.getTotalLength());
-      const sw1 = drawSwoop(ink, ex, ey, W, H, M, true), sw2 = drawSwoop(stubInk, ex, ey, W, H, M, true);
+      if (same && st.ink) {
+        [sheet, stubPiece].forEach((el) => { el.style.background = `url("${st.ink}") 0 0 / ${W}px ${H}px no-repeat, ${cover}`; });
+      } else {
+        drawSignature(ink, W, H, true);
+        const paths = [...ink.querySelectorAll(".sw-sig path")], last = paths[paths.length - 1];
+        const [ex, ey] = screenPt(last, last.getTotalLength());
+        drawSwoop(ink, ex, ey, W, H, M, true); drawSwoop(stubInk, ex, ey, W, H, M, true);
+      }
       const fib = drawFibres(ink, tear, false);
       const fxL = layer("sw-fx"); const fx = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); fxL.appendChild(fx);
       const line = hidePath(fx.appendChild(inkPath(`M${M} ${H * 0.05} L${M} ${H + 30}`, "2.2")), false);
@@ -422,6 +564,9 @@
     if (window.miniAli) try { window.miniAli.lane(null); } catch {}
     uncover();
   });
+
+  /* the developer page signs on the way out: fetch the ink and paper code while nothing else is happening */
+  if (here === "dev" && !reduce) (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => real(), { timeout: 4000 });
 
   window.siteSwitch = { go, styles: STYLES.slice() };
 })();
