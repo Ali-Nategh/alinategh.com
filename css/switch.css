@@ -57,8 +57,10 @@ html.sw-booting #mini { z-index: 2147482500 !important; }
 .sw-ink { max-width: none; }
 
 /* sign: the developer page dimmed and blurred under the pen */
-.sw-sign-dim { -webkit-backdrop-filter: blur(3px) saturate(.9); backdrop-filter: blur(3px) saturate(.9); opacity: 0; }
+.sw-sign-dim { -webkit-backdrop-filter: blur(4.5px) saturate(.9); backdrop-filter: blur(4.5px) saturate(.9); opacity: 0; }
+.sw-sign-halo { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background: rgba(0, 0, 0, .12);
+  -webkit-mask: radial-gradient(60% 22% at 50% var(--hy), #000 45%, transparent 100%); mask: radial-gradient(60% 22% at 50% var(--hy), #000 45%, transparent 100%); }
 /* boot: the developer site on the console's screen, then grown into the page */
 .sw-fly { z-index: 2147482550; overflow: hidden; width: 100vw; height: 100vh; background: #0a1124; }
-.sw-fly-text { position: absolute; inset: 0; display: grid; place-items: center; font: 500 44px "IBM Plex Mono", ui-monospace, monospace; color: #8fe3b0; }
+.sw-fly-text { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 8vw; text-align: center; font: 500 min(44px, 6.5vw) "IBM Plex Mono", ui-monospace, monospace; color: #8fe3b0; }
 .sw-fly iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }

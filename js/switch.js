@@ -183,10 +183,13 @@
       const W = innerWidth, H = innerHeight, M = salesMargin(W), bg = devColors().bg;
       const stop = skippable();
       const dim = layer("sw-sign-dim", { background: `color-mix(in srgb, ${bg} 45%, transparent)` });
+      /* a stronger blur in a soft band behind the signature, so the page's own "Ali Nategh" doesn't read through */
+      const halo = layer("sw-sign-halo"); halo.style.setProperty("--hy", (H * 0.42).toFixed(0) + "px");
       const ink = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); const inkL = layer("sw-fx"); inkL.appendChild(ink);
       const pen = makePen();
       let swoop;
       try {
+        halo.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out", fill: "forwards" });
         await dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out", fill: "forwards" }).finished;
         drawSignature(ink, W, H, false);
         const paths = [...ink.querySelectorAll(".sw-sig path")];

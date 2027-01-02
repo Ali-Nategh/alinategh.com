@@ -1104,9 +1104,9 @@
       <div class="pill glass status"><i class="dot" aria-hidden="true"></i><span>${T("site.status")}<span class="long"> · ${T("site.statusLong")}</span></span></div>
       <button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity" title="Theme"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button>
       <a class="tty-btn" href="#studio">${T("nav.topStudio")}</a>
-      <a class="tty-btn mode-switch sales-link" href="/sales/" data-switch title="Switch to sales mode" aria-label="Switch to sales mode: my sales numbers"><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span>${T("nav.topSales", "span", "ms-l")}</a>
       <button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")} <kbd aria-hidden="true">\`</kbd></button>
       <button class="tty-btn alios-boot" type="button" data-startx aria-label="Boot AliOS">boot AliOS</button>
+      <a class="tty-btn mode-switch sales-link" href="/sales/" data-switch title="Switch to sales mode" aria-label="Switch to sales mode: my sales numbers"><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span>${T("nav.topSales", "span", "ms-l")}</a>
     </div>`;
         const vis = C.order.filter((o) => o.on).map((o) => o.id);
         const navIds = vis.filter((id) => id !== "contact"),
