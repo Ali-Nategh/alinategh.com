@@ -50,4 +50,6 @@ html.sw-booting #mini { z-index: 2147482500 !important; }
 .sw-ink { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
 .sw-fx { z-index: 2147482300; }
 .sw-pen { inset: auto; left: 0; top: 0; width: 0; height: 0; z-index: 2147482600; opacity: 0; transform-origin: 0 0; filter: drop-shadow(var(--sx, 6px) var(--sy, 10px) 6px rgba(0, 0, 0, .45)); }
-.sw-pen svg { position: absolute; left: -19px; top: -232px; width: 38px; height: 236px; }
+/* max-width: none, or a page rule like "svg { max-width: 100% }" squeezes the pen to nothing inside its zero-size holder */
+.sw-pen svg { position: absolute; left: -19px; top: -232px; width: 38px; height: 236px; max-width: none; }
+.sw-ink { max-width: none; }
