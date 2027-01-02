@@ -32,8 +32,8 @@
   /* tokens mini Ali and his speech bubble read */
   --accent-2: #e0713a; --cool: #8fb2ff; --text: var(--ink); --panel-solid: var(--card);
   --wrap: 1240px;
-  --gut: max(20px, env(safe-area-inset-left, 0px));
-  --gut-r: max(20px, env(safe-area-inset-right, 0px));
+  --gut: max(min(clamp(20px, calc(20px + (100vw - 560px) * .2), 60px), clamp(20px, calc(60px - (100vw - var(--wrap)) / 2), 60px)), env(safe-area-inset-left, 0px));
+  --gut-r: max(min(clamp(20px, calc(20px + (100vw - 560px) * .14), 48px), clamp(20px, calc(48px - (100vw - var(--wrap)) / 2), 48px)), env(safe-area-inset-right, 0px));
   --strip-h: 64px;
 }
 :root:not([data-sales-theme]), :root[data-sales-theme="navy"] { /* navy and brass (default): the developer site's colours, quieter */
@@ -96,7 +96,9 @@ body {
   position: relative;
   /* notepad paper: faint rules (the red margin line is .margin-rule, drawn as the page is read) */
   background-image: repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px);
-  --mx: max(14px, calc((100vw - var(--wrap)) / 2 - 28px));
+  /* the margin widens smoothly with the window: tight on phones, roomier from about half a laptop screen,
+     then centred on wide screens (no breakpoint, so resizing never jumps) */
+  --mx: max(clamp(10px, calc(10px + (100vw - 560px) * .11), 32px), calc((100vw - var(--wrap)) / 2 - 28px));
   transition: background-color .35s, color .35s;
 }
 ::selection { background: var(--accent); color: var(--on-accent); }
@@ -409,12 +411,6 @@ h1 .hl { display: block; color: var(--accent); transition: color .35s; white-spa
   .datasheet { grid-template-columns: minmax(0, 1fr); padding: 6px 20px; }
   .datasheet > div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
   .support-meta { grid-template-columns: minmax(0, 1fr); }
-}
-/* laptops in a window that isn't full screen: a roomier margin, easing into the centred layout as the window widens
-   (phones and narrow windows, under 680px, keep the tight margin) */
-@media (min-width: 680px) {
-  :root { --gut: max(clamp(20px, calc(60px - (100vw - var(--wrap)) / 2), 60px), env(safe-area-inset-left, 0px)); --gut-r: max(clamp(20px, calc(48px - (100vw - var(--wrap)) / 2), 48px), env(safe-area-inset-right, 0px)); }
-  body { --mx: max(32px, calc((100vw - var(--wrap)) / 2 - 28px)); }
 }
 @media (max-width: 560px) {
   :root { --strip-h: 58px; }

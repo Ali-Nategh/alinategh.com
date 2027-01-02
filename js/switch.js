@@ -147,7 +147,7 @@
   }
   const wait = (ms) => new Promise((r) => { const t0 = performance.now(); (function s() { skipped || performance.now() - t0 >= ms ? r() : requestAnimationFrame(s); })(); });
   /* the sales page's notepad margin, where the tear runs (css/sales.css: --mx) */
-  const salesMargin = (W) => (W <= 560 ? 10 : W < 680 ? 14 : Math.max(32, (W - 1240) / 2 - 28));
+  const salesMargin = (W) => (W <= 560 ? 10 : Math.max(Math.min(32, 10 + (W - 560) * 0.11), (W - 1240) / 2 - 28));
   /* view transitions carry a snapshot of the old page to the new one (Chrome, Edge, Safari 18.2+) */
   /* a ragged tear down the margin, as clip paths for the torn sheet (right) and the stub (left) */
   function tearPoints(W, H, M) {
