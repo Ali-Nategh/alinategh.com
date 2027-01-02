@@ -213,61 +213,59 @@
     },
 
 
-    /* the power console: mini Ali presses the key, the developer site comes up on its screen, and the
-       screen grows into the page. A click or a key skips straight there. */
+    /* the terminal: a window in the developer site's colours slides up, mini Ali sits down at his laptop, and
+       the terminal types its way back to the developer site. The window then maximizes into the page (showing
+       the real site when the server allows framing, otherwise a sheet of its colour). A click or key skips it. */
     async boot(from) {
-      const W = innerWidth, H = innerHeight;
+      const W = innerWidth, H = innerHeight, dc = devColors();
       const stop = skippable();
       const dim = layer("sw-dim");
-      const panel = layer("sw-power");
-      /* the screen has the window's shape, so the page on it is the page you'll land on */
-      const sw = Math.round(Math.min(340, W * 0.82, (H * 0.5 * W) / H)), sh = Math.round((sw * H) / W);
-      panel.innerHTML = `<div class="sw-power-card" style="width:${sw + 36}px"><div class="sw-screen" style="height:${sh}px"><span class="sw-screen-line"></span><span class="sw-screen-text">ali@dev:~$ startx</span></div><div class="sw-power-row"><span class="sw-power-label">DEV MODE</span><button class="sw-power-key" type="button" tabindex="-1" aria-hidden="true"><i></i></button></div><div class="sw-lane"></div></div>`;
-      const lane = panel.querySelector(".sw-lane"), key = panel.querySelector(".sw-power-key"), card = panel.querySelector(".sw-power-card"), screen = panel.querySelector(".sw-screen");
-      /* the developer site loads into a window-sized frame that will sit on the screen */
-      const fly = layer("sw-fly"); fly.style.opacity = 0;
+      const term = layer("sw-term");
+      term.style.cssText += `;--t-bg:${dc.bg0 || "#04070f"};--t-bar:${dc.bg};--t-ac:${dc.accent};--t-fg:${dc.text || "#efe8d8"}`;
+      term.innerHTML = '<div class="sw-term-win"><div class="sw-term-bar"><i></i><i></i><i></i><span>ali@portfolio — zsh</span></div><pre class="sw-term-body"><span class="l"><b>ali@sales</b>:<u>~</u>$ <span class="cmd"></span><span class="cur"></span></span></pre><div class="sw-term-lane"></div></div>';
+      const win = term.querySelector(".sw-term-win"), body = term.querySelector(".sw-term-body"), cmd = term.querySelector(".cmd"), cur = term.querySelector(".cur"), lane = term.querySelector(".sw-term-lane");
+      /* the developer site loads meanwhile, full size, for the last moment */
+      const fly = layer("sw-fly"); fly.style.opacity = 0; fly.style.background = dc.bg;
       const frameEl = document.createElement("iframe");
       frameEl.src = "/"; frameEl.tabIndex = -1; frameEl.setAttribute("aria-hidden", "true"); frameEl.title = "";
       fly.appendChild(frameEl);
       const loaded = new Promise((r) => { frameEl.addEventListener("load", r, { once: true }); setTimeout(r, 3000); });
       const mini = window.miniAli && document.getElementById("mini") && !document.getElementById("mini").hidden ? window.miniAli : null;
-      let blocked = false;
+      let framed = false;
       try {
         await frame();
-        dim.classList.add("is-on"); card.classList.add("is-on");
-        if (mini) { html.classList.add("sw-booting"); await wait(260); mini.lane(lane); await wait(520); mini.wave(); await wait(420); }
-        else await wait(520);
-        key.classList.add("is-down");
-        await wait(160);
-        card.classList.add("is-live");
-        await Promise.race([loaded, wait(skipped ? 0 : 2400)]);
-        /* if the server refuses to show the site in a frame (X-Frame-Options: DENY), the screen shows the
-           boot prompt instead, and grows into a plain sheet of the developer site's colour */
-        let ok = false;
-        try { const d = frameEl.contentDocument; ok = !!(d && d.getElementById("topbar")); } catch {}
-        if (!ok) {
-          frameEl.remove();
-          fly.style.background = devColors().bg;
-          fly.innerHTML = '<span class="sw-fly-text">ali@dev:~$ startx</span>';
-          blocked = true;
-        }
-        /* the page comes up on the screen */
-        const r = screen.getBoundingClientRect(), sc = r.width / W;
-        Object.assign(fly.style, { transformOrigin: "0 0", transform: `translate(${r.left}px, ${r.top}px) scale(${sc})`, borderRadius: 8 / sc + "px" });
-        await tween(260, (k) => { fly.style.opacity = k; });
-        await wait(420);
-        if (mini) mini.lane(null);
-        /* and the screen grows into the page */
-        await tween(560, (k) => {
-          const s2 = sc + (1 - sc) * k;
-          fly.style.transform = `translate(${r.left * (1 - k)}px, ${r.top * (1 - k)}px) scale(${s2})`;
-          fly.style.borderRadius = (8 / s2) * (1 - k) + "px";
-          card.style.opacity = dim.style.opacity = String(1 - k);
+        dim.classList.add("is-on"); term.classList.add("is-on");
+        await wait(460);
+        /* mini Ali walks over and sits on top of the window with his laptop */
+        if (mini) { html.classList.add("sw-booting"); mini.lane(lane); wait(650).then(() => { if (!skipped) mini.do("coding"); }); }
+        /* typing, with a human rhythm */
+        const text = "cd ~/dev && ./start";
+        for (const ch of text) { cmd.textContent += ch; await wait(ch === " " ? 95 : 42 + Math.random() * 46); }
+        await wait(220);
+        cur.remove();
+        const lines = [`<span class="o">→</span> switching context: sales → dev`, `<span class="k">✓</span> projects, stack, studio`, `<span class="k">✓</span> mini Ali: back to coding`, `<b>ready.</b> opening ~/dev`];
+        for (const l of lines) { const el = document.createElement("span"); el.className = "l"; el.innerHTML = l; body.appendChild(el); await wait(150); }
+        await Promise.race([loaded, wait(skipped ? 0 : 1200)]);
+        try { const d = frameEl.contentDocument; framed = !!(d && d.getElementById("topbar")); } catch {}
+        if (!framed) frameEl.remove();
+        await wait(220);
+        /* the window maximizes into the page: the developer site shows through it as it grows */
+        const r = win.getBoundingClientRect(), bar = term.querySelector(".sw-term-bar");
+        win.classList.add("is-max");
+        const ramp = (k, a0, a1) => Math.max(0, Math.min(1, (k - a0) / (a1 - a0)));
+        await tween(680, (k) => {
+          const x = r.left * (1 - k), y = r.top * (1 - k), w = r.width + (W - r.width) * k, h = r.height + (H - r.height) * k, rad = 14 * (1 - k);
+          Object.assign(win.style, { position: "fixed", left: x + "px", top: y + "px", width: w + "px", height: h + "px", margin: 0, borderRadius: rad + "px" });
+          body.style.opacity = String(1 - ramp(k, 0, 0.35));
+          bar.style.opacity = String(1 - ramp(k, 0.35, 0.8));
+          dim.style.opacity = String(1 - k);
+          if (framed) { fly.style.clipPath = `inset(${y.toFixed(1)}px ${(W - x - w).toFixed(1)}px ${(H - y - h).toFixed(1)}px ${x.toFixed(1)}px round ${rad.toFixed(1)}px)`; fly.style.opacity = String(ramp(k, 0.2, 0.75)); }
+          else win.style.background = `color-mix(in srgb, ${dc.bg} ${(100 * ramp(k, 0.2, 0.9)).toFixed(0)}%, var(--t-bg))`;
         }, inOut);
+        if (framed) { fly.style.clipPath = "none"; fly.style.opacity = 1; }
       } finally { stop(); }
-      return { cover: blocked || skipped ? devColors().bg : "" };
+      return { cover: framed && !skipped ? "" : dc.bg };
     },
-
 
     async curtain(from, to) {
       const sheet = layer("sw-sheet", { background: colorOf(to) });
