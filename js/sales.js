@@ -96,18 +96,19 @@
 
   /* ---------- finishes: a dropdown like the developer site's theme menu ---------- */
   const FINISHES = {
-    navy: { label: "Navy & brass", note: "The developer site's colours, quieter", sw: ["#0f1522", "#c9a45c", "#ece6d6"] },
-    night: { label: "Night", note: "Graphite and amber", sw: ["#171715", "#ffb03a", "#efebe2"] },
-    sage: { label: "Sage", note: "Green graphite, green display", sw: ["#151816", "#a3c2a0", "#9fe3a6"] },
-    slate: { label: "Slate & ice", note: "Cool graphite, pale blue", sw: ["#14171b", "#9cc3e0", "#e6eaef"] },
-    ivory: { label: "Ivory & oxblood", note: "The light one", sw: ["#f3f0e8", "#7d2a33", "#1c1a18"] },
+    /* swatches read like the developer site's theme menu: page, surface, accent, display */
+    navy: { label: "Navy & brass", sw: ["#0f1522", "#1d2639", "#c9a45c", "#e6c27a"] },
+    night: { label: "Night", sw: ["#171715", "#2a2926", "#ffb03a", "#efebe2"] },
+    sage: { label: "Sage", sw: ["#151816", "#262b27", "#a3c2a0", "#9fe3a6"] },
+    slate: { label: "Slate & ice", sw: ["#14171b", "#272c33", "#9cc3e0", "#a9d8ff"] },
+    ivory: { label: "Ivory & oxblood", sw: ["#f3f0e8", "#dfdbd2", "#7d2a33", "#f2b36b"] },
   };
   const finBtn = $(".finish-btn"), finMenu = $("#finishMenu");
   const current = () => document.documentElement.dataset.salesTheme || "navy";
   function renderFinishes() {
     const cur = current();
-    finMenu.innerHTML = '<span class="fm-kicker">Finish</span>' + Object.entries(FINISHES).map(([k, f]) =>
-      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fin="${k}"><span class="sw" aria-hidden="true">${f.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="fm-name">${f.label}${k === "navy" ? " <em>default</em>" : ""}</span><small>${f.note}</small></button>`).join("");
+    finMenu.innerHTML = Object.entries(FINISHES).map(([k, f]) =>
+      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fin="${k}"><span class="sw" aria-hidden="true">${f.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span>${f.label}${k === "navy" ? ' <small class="fm-def">default</small>' : ""}</button>`).join("");
   }
   function setFinish(name, save) {
     if (!FINISHES[name]) name = "navy";

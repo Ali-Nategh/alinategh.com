@@ -225,6 +225,14 @@ button{font-family:inherit}
 .btn.primary{color:var(--on-accent); font-weight:600; border:0; background:linear-gradient(100deg, var(--accent), var(--accent-2));
   box-shadow:0 8px 30px -8px color-mix(in srgb, var(--accent) 55%, transparent); position:relative; overflow:hidden}
 .actions .btn.primary{grid-column:1/-1}
+/* the main call to action, with "book a call" (Calendly) beside it, as on the sales page */
+.actions .cta-row{grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px}
+.actions .cta-row .btn.primary{grid-column:auto}
+.btn.book{border-color:color-mix(in srgb, var(--accent) 45%, var(--line-strong)); color:var(--accent)}
+.btn.book:hover{border-color:var(--accent)}
+.mailrow .btn.book{margin-left:auto}
+.foot-switch{margin:0; color:var(--muted)} .foot-switch a{color:var(--accent)}
+@media (max-width:420px){ .actions .cta-row{grid-template-columns:minmax(0,1fr)} }
 .btn.primary::after{content:""; position:absolute; inset:0; background:linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform:translateX(-120%); transition:transform .7s}
 .btn.primary:hover::after{transform:translateX(120%)}
 .btn .arrow{transition:transform .2s} .btn:hover .arrow{transform:translateX(3px)}
@@ -622,3 +630,10 @@ body.editing .link-wrap:hover .item-tools,body.editing .link-wrap:focus-within .
 
 /* AliOS boots from this control on every screen. Narrow windows get the phone shell. */
 button.alios-boot{display:inline-flex}
+
+/* ---------- reading progress (js/readbar.js): one part per section, like the sales page's nav ---------- */
+.read-bar-top{position:fixed; left:0; right:0; top:0; z-index:60; height:3px; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px;
+  padding:0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); margin-top:env(safe-area-inset-top, 0px); pointer-events:none; opacity:0; transition:opacity .3s}
+.read-bar-top.is-on{opacity:1}
+.read-bar-top i{position:relative; border-radius:2px; overflow:hidden; background:color-mix(in srgb, var(--text) 12%, transparent)}
+.read-bar-top i::after{content:""; position:absolute; inset:0; background:var(--accent); transform:scaleX(var(--p, 0)); transform-origin:left}

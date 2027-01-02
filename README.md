@@ -216,6 +216,7 @@ His hair, skin, jacket, glasses and beard can be changed from the editor (`C.min
 │   ├── alios-apps.js     AliOS windows, drawn from content.json
 │   ├── console-hello.js  the devtools greeting and `hire()`
 │   ├── switch.js         transitions between the developer site, the sales page and the doors
+│   ├── readbar.js        the developer site's reading-progress bar
 │   ├── sales.js          the sales unit's display and keys, finishes, VU meters, reveals
 │   ├── dotmatrix.js      the 5×7 dot-matrix display
 │   ├── welcome.js        the date on the welcome page

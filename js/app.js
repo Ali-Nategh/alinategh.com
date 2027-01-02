@@ -615,9 +615,12 @@
         footer: {
             line: "You've reached the end of the page. The terminal has more.",
             copy: "© 2026 Ali Nategh · hand-built, self-hosted",
+            sales: "Prefer numbers?",
+            salesLink: "Switch to sales mode",
         },
         nav: {
             cta: "get in touch",
+            book: "book a call",
             projects: "projects",
             experience: "experience",
             education: "education",
@@ -1076,7 +1079,7 @@
         <p class="eyebrow"><b>~/</b>${T("contact.eyebrow")}</p>
         ${T("contact.title", "h2")}
         ${T("contact.body", "p")}
-        <div class="mailrow">${T("site.email", "span", "mail")}<button class="btn" type="button" data-copy-email>copy</button></div>
+        <div class="mailrow">${T("site.email", "span", "mail")}<button class="btn" type="button" data-copy-email>copy</button><a class="btn book" href="https://calendly.com/alinategh-pro?utm_source=alinategh.com&amp;utm_campaign=dev" target="_blank" rel="noopener">${T("nav.book")} ↗</a></div>
         <div class="links">${C.contact.links.map((l, i) => `<span class="link-wrap" data-item="contact.links" data-idx="${i}">${itemTools()}<a class="btn" href="${safeUrl(l.url)}" target="_blank" rel="noopener">${T(`contact.links.${i}.label`)} ↗</a></span>`).join("")}
           <button class="btn" type="button" data-open-tty>${T("nav.topTty")}</button>${addBtn("contact.links", "link")}</div>
       </div>
@@ -1122,7 +1125,10 @@
       <h1>${T("site.first")} ${T("site.last", "em")}</h1>
       ${T("hero.bio", "p", "bio", true)}
       <div class="actions" style="--cols:${navCount > 4 ? 3 : Math.max(1, navCount)}">
-        <a class="btn primary" href="${vis.includes("contact") ? "#contact" : "#studio"}">${T("nav.cta")} <span class="arrow" aria-hidden="true">→</span></a>
+        <div class="cta-row">
+          <a class="btn primary" href="${vis.includes("contact") ? "#contact" : "#studio"}">${T("nav.cta")} <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn book" href="https://calendly.com/alinategh-pro?utm_source=alinategh.com&amp;utm_campaign=dev" target="_blank" rel="noopener">${T("nav.book")} <span aria-hidden="true">↗</span></a>
+        </div>
         ${nav}
       </div>
       <div class="term-foot">${T("site.location")}${T("site.school")}</div>
@@ -1132,7 +1138,7 @@
             .map((o) => (SECT[o.id] ? SECT[o.id](o) : ""))
             .join("");
         $("#footer").innerHTML =
-            `${T("footer.line", "p")}<button class="tty-btn" type="button" data-open-tty>${T("nav.footTty")} <kbd aria-hidden="true">press \`</kbd></button>${T("footer.copy", "p")}`;
+            `${T("footer.line", "p")}<button class="tty-btn" type="button" data-open-tty>${T("nav.footTty")} <kbd aria-hidden="true">press \`</kbd></button><p class="foot-switch">${T("footer.sales")} <a href="/sales/" data-switch>${T("footer.salesLink")} →</a></p>${T("footer.copy", "p")}`;
         const hp = $("#homePiano");
         if (hp) buildPiano(hp, HOME_KEYS, onHomeKey);
         renderStudioChrome();
