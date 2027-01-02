@@ -7,7 +7,7 @@
 
   /* ---------- the display: ten 5×7 dot-matrix cells (js/dotmatrix.js) ---------- */
   const READOUTS = [
-    ["121% TGT", "Average monthly sales target · HUGO BOSS"],
+    ["121% QUOTA", "Average monthly quota attainment · HUGO BOSS"],
     ["RANK #1", "Top salesperson every month since training"],
     ["$43K /MO", "Personal sales a month · about $10K a week"],
     ["$20K /WK", "Holiday weeks, when the store sells ~$125K a month"],
@@ -19,7 +19,7 @@
   ];
   const ROLES = {
     bdr: ["BDR READY", "<b>BDR / SDR · ready now.</b> I open conversations with strangers all day, and every follow-up lives in a 100+ client book in the CRM."],
-    ae: ["AE NEXT", "<b>Account Executive · next seat.</b> 121% of target comes from discovery and consultative selling, with a 2.2 UPT from upselling."],
+    ae: ["AE NEXT", "<b>Account Executive · next seat.</b> 121% of quota comes from discovery and consultative selling, with a 2.2 UPT from upselling."],
     se: ["SE COMPAT", "<b>Sales Engineer · compatible.</b> A CS degree and two years shipping a SaaS app: I can demo the API and explain it to the buyer."],
   };
   const lcd = $(".lcd"), canvas = $("#lcdMatrix"), sub = $("#lcdSub"), fit = $("#roleFit");
@@ -96,18 +96,19 @@
 
   /* ---------- finishes: a dropdown like the developer site's theme menu ---------- */
   const FINISHES = {
-    navy: { label: "Navy & brass", note: "The developer site's colours, quieter", sw: ["#0f1522", "#c9a45c", "#ece6d6"] },
-    night: { label: "Night", note: "Graphite and amber", sw: ["#171715", "#ffb03a", "#efebe2"] },
-    sage: { label: "Sage", note: "Green graphite, green display", sw: ["#151816", "#a3c2a0", "#9fe3a6"] },
-    slate: { label: "Slate & ice", note: "Cool graphite, pale blue", sw: ["#14171b", "#9cc3e0", "#e6eaef"] },
-    ivory: { label: "Ivory & oxblood", note: "The light one", sw: ["#f3f0e8", "#7d2a33", "#1c1a18"] },
+    /* swatches read like the developer site's theme menu: page, surface, accent, display */
+    navy: { label: "Navy & brass", sw: ["#0f1522", "#1d2639", "#c9a45c", "#e6c27a"] },
+    night: { label: "Night", sw: ["#171715", "#2a2926", "#ffb03a", "#efebe2"] },
+    sage: { label: "Sage", sw: ["#151816", "#262b27", "#a3c2a0", "#9fe3a6"] },
+    slate: { label: "Slate & ice", sw: ["#14171b", "#272c33", "#9cc3e0", "#a9d8ff"] },
+    ivory: { label: "Ivory & oxblood", sw: ["#f3f0e8", "#dfdbd2", "#7d2a33", "#f2b36b"] },
   };
   const finBtn = $(".finish-btn"), finMenu = $("#finishMenu");
   const current = () => document.documentElement.dataset.salesTheme || "navy";
   function renderFinishes() {
     const cur = current();
-    finMenu.innerHTML = '<span class="fm-kicker">Finish</span>' + Object.entries(FINISHES).map(([k, f]) =>
-      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fin="${k}"><span class="sw" aria-hidden="true">${f.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span><span class="fm-name">${f.label}${k === "navy" ? " <em>default</em>" : ""}</span><small>${f.note}</small></button>`).join("");
+    finMenu.innerHTML = Object.entries(FINISHES).map(([k, f]) =>
+      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fin="${k}"><span class="sw" aria-hidden="true">${f.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span>${f.label}${k === "navy" ? ' <small class="fm-def">default</small>' : ""}</button>`).join("");
   }
   function setFinish(name, save) {
     if (!FINISHES[name]) name = "navy";
@@ -152,7 +153,7 @@
       el("line", { x1: x0, y1: y0, x2: x1, y2: y1, class: (major ? "major " : "") + (hot ? "hot" : "") }, g);
       if (major) { const [tx, ty] = pt(a, R - 20); el("text", { x: tx, y: ty + 3, class: hot ? "hot" : "" }, g).textContent = v; }
     }
-    el("text", { x: CX, y: 70, class: "vu-word" }, g).textContent = "% TARGET";
+    el("text", { x: CX, y: 70, class: "vu-word" }, g).textContent = vu.dataset.word || "% QUOTA";
     vu.dataset.v = Number(getComputedStyle(vu).getPropertyValue("--v")) || 100;
     if (!reduce) { $(".vu-read b", vu).textContent = "0%"; $(".vu-needle", vu).style.setProperty("--a", "-60deg"); }
   });
@@ -240,6 +241,48 @@
       if (en.isIntersecting) links.forEach((a) => a.classList.toggle("is-here", a === map.get(en.target.id)));
     }), { rootMargin: "-45% 0px -50% 0px" });
     map.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  }
+
+  /* ---------- reading progress: the margin line draws down the page, and the manual nav fills
+     section by section (on phones, the five-part bar under the strip) ---------- */
+  const rule = $(".margin-rule"), ink = rule && $("i", rule), nib = rule && $("b", rule);
+  const bars = $$(".read-bar i");
+  const parts = $$(".manual-nav a").map((a, i) => ({ a, bar: bars[i], s: document.getElementById(a.getAttribute("href").slice(1)) })).filter((x) => x.s);
+  let docH = 1, maxY = 1, tops = [], drawn = 0, target = 0, rafR = 0;
+  function measureRead() {
+    docH = document.documentElement.scrollHeight; maxY = Math.max(1, docH - innerHeight);
+    tops = parts.map(({ s }) => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.height]; });
+    readScroll();
+  }
+  function readScroll() {
+    const y = scrollY, f = Math.min(1, y / maxY);
+    /* the pen sits a little below the middle of the screen, and reaches the bottom of the page as you do */
+    target = Math.min(docH, y + innerHeight * (0.62 + 0.38 * f));
+    const line = y + innerHeight * (0.5 + 0.5 * f);
+    parts.forEach((x, i) => {
+      const [top, h] = tops[i] || [0, 1];
+      const p = Math.max(0, Math.min(1, (line - top) / Math.max(1, h)));
+      x.a.style.setProperty("--p", p.toFixed(3));
+      x.a.classList.toggle("done", p >= 0.995);
+      if (x.bar) x.bar.style.setProperty("--p", p.toFixed(3));
+    });
+    if (!rafR) rafR = requestAnimationFrame(drawRule);
+  }
+  function drawRule() {
+    rafR = 0;
+    if (!ink) return;
+    drawn += (target - drawn) * (reduce ? 1 : 0.12);
+    if (Math.abs(target - drawn) < 0.5) drawn = target;
+    ink.style.transform = `scaleY(${(drawn / docH).toFixed(4)})`;
+    nib.style.transform = `translateY(${drawn.toFixed(1)}px)`;
+    rule.classList.toggle("is-drawing", drawn !== target);
+    if (drawn !== target) rafR = requestAnimationFrame(drawRule);
+  }
+  if (rule || parts.length) {
+    addEventListener("scroll", readScroll, { passive: true });
+    addEventListener("resize", measureRead);
+    if ("ResizeObserver" in window) new ResizeObserver(measureRead).observe(document.body);
+    measureRead();
   }
 
   /* ---------- Toronto clock ---------- */

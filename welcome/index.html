@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ali Nategh | Welcome</title>
-  <meta name="description" content="Ali Nategh: pick a door. The developer (full-stack software engineer) or the seller (121% of sales target, looking for BDR and SDR roles).">
+  <meta name="description" content="Ali Nategh: pick a door. The developer (full-stack software engineer) or the seller (121% of quota, looking for BDR and SDR roles).">
   <meta name="theme-color" content="#f2efe8">
   <link rel="canonical" href="https://alinategh.com/welcome/">
   <meta property="og:type" content="website">
@@ -23,7 +23,7 @@
       if (typeof th === "string") document.documentElement.dataset.palette = th;
       var f = localStorage.getItem("an.salesTheme"); if (/^(night|sage|slate|ivory)$/.test(f || "")) document.documentElement.dataset.salesTheme = f;
       var s = JSON.parse(sessionStorage.getItem("an.switch") || "null");
-      if (s && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); }
+      if (s && s.cover && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); }
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/css/fonts.css">
@@ -62,7 +62,7 @@
         </span>
       </a>
 
-      <a class="door door-sales" href="/sales/" data-switch data-transition="expand" data-switch-from=".door-sales" aria-label="The seller: 121% of sales target, looking for BDR and SDR roles. Open the sales page.">
+      <a class="door door-sales" href="/sales/" data-switch data-transition="expand" data-switch-from=".door-sales" aria-label="The seller: 121% of quota, looking for BDR and SDR roles. Open the sales page.">
         <span class="tape-strip" aria-hidden="true"></span>
         <span class="door-unit" aria-hidden="true">
           <span class="unit-lcd"><canvas class="door-matrix" id="doorMatrix"></canvas></span>
@@ -71,8 +71,8 @@
         <span class="door-label">
           <span class="door-kicker">Door 2</span>
           <span class="door-title">The seller</span>
-          <span class="door-short">121% of target · BDR/SDR</span>
-          <span class="door-text" id="salesText">#1-ranked seller at 121% of monthly target, looking for a BDR or SDR seat. The numbers, the cycle and the record.</span>
+          <span class="door-short">121% of quota · BDR/SDR</span>
+          <span class="door-text" id="salesText">#1-ranked seller at 121% of monthly quota, looking for a BDR or SDR seat. The numbers, the cycle and the record.</span>
           <span class="door-go">Enter <i aria-hidden="true">→</i></span>
         </span>
       </a>

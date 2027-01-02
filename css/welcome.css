@@ -80,7 +80,7 @@ body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; heigh
 .door-sales .door-kicker, .door-sales .door-go { color: var(--s-accent-ink, #d2420f); opacity: 1; }
 .door-unit { display: block; margin: 14px 14px 0; }
 .unit-lcd { position: relative; display: block; border-radius: 12px; padding: 30px 18px; text-align: right; background: radial-gradient(120% 90% at 50% 0%, #1a1c1a, #0f1110 60%); box-shadow: inset 0 0 0 7px #242622, inset 0 8px 24px rgba(0, 0, 0, .8); overflow: hidden; }
-.door-matrix { display: block; width: 100%; height: auto; aspect-ratio: 47 / 7; --dm-lit: var(--s-amber); --dm-off: color-mix(in srgb, var(--s-amber) 8%, transparent); }
+.door-matrix { display: block; width: 100%; height: auto; aspect-ratio: 59 / 7; --dm-lit: var(--s-amber); --dm-off: color-mix(in srgb, var(--s-amber) 8%, transparent); }
 .unit-row { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 4px 0; }
 .unit-row i { width: 36px; height: 20px; border-radius: 6px; background: linear-gradient(180deg, #f4f2ed, #d2cdc2); box-shadow: 0 1px 0 #fff inset, 0 3px 0 #a39d90; }
 .unit-row i.go { width: 20px; border-radius: 50%; background: var(--s-orange); box-shadow: 0 3px 0 color-mix(in srgb, var(--s-orange) 60%, #000); }

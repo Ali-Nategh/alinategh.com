@@ -615,9 +615,12 @@
         footer: {
             line: "You've reached the end of the page. The terminal has more.",
             copy: "© 2026 Ali Nategh · hand-built, self-hosted",
+            sales: "Prefer numbers?",
+            salesLink: "Switch to sales mode",
         },
         nav: {
             cta: "get in touch",
+            book: "book a call",
             projects: "projects",
             experience: "experience",
             education: "education",
@@ -1076,7 +1079,7 @@
         <p class="eyebrow"><b>~/</b>${T("contact.eyebrow")}</p>
         ${T("contact.title", "h2")}
         ${T("contact.body", "p")}
-        <div class="mailrow">${T("site.email", "span", "mail")}<button class="btn" type="button" data-copy-email>copy</button></div>
+        <div class="mailrow">${T("site.email", "span", "mail")}<button class="btn" type="button" data-copy-email>copy</button><a class="btn book" href="https://calendly.com/alinategh-pro?utm_source=alinategh.com&amp;utm_campaign=dev" target="_blank" rel="noopener">${T("nav.book")} ↗</a></div>
         <div class="links">${C.contact.links.map((l, i) => `<span class="link-wrap" data-item="contact.links" data-idx="${i}">${itemTools()}<a class="btn" href="${safeUrl(l.url)}" target="_blank" rel="noopener">${T(`contact.links.${i}.label`)} ↗</a></span>`).join("")}
           <button class="btn" type="button" data-open-tty>${T("nav.topTty")}</button>${addBtn("contact.links", "link")}</div>
       </div>
@@ -1102,11 +1105,11 @@
       <span><b>${T("site.first")} <span class="sl">/</span> ${T("site.last")}</b>${T("site.tagline", "small")}</span></a>
     <div class="top-right">
       <div class="pill glass status"><i class="dot" aria-hidden="true"></i><span>${T("site.status")}<span class="long"> · ${T("site.statusLong")}</span></span></div>
-      <button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity" title="Theme"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button>
       <a class="tty-btn" href="#studio">${T("nav.topStudio")}</a>
-      <a class="tty-btn mode-switch sales-link" href="/sales/" data-switch title="Switch to sales mode" aria-label="Switch to sales mode: my sales numbers"><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span>${T("nav.topSales", "span", "ms-l")}</a>
       <button class="tty-btn" type="button" data-open-tty>${T("nav.topTty")} <kbd aria-hidden="true">\`</kbd></button>
       <button class="tty-btn alios-boot" type="button" data-startx aria-label="Boot AliOS">boot AliOS</button>
+      <button class="tty-btn theme-btn" type="button" data-theme-menu aria-haspopup="menu" aria-expanded="false" aria-label="Change colour theme or CRT intensity" title="Theme"><svg class="tdot" viewBox="0 0 16 16" aria-hidden="true"><circle class="t-bg" cx="8" cy="8" r="6.6"/><path class="t-fill" d="M8 1.4a6.6 6.6 0 0 1 0 13.2z"/><circle class="t-ring" cx="8" cy="8" r="6.6"/></svg><span class="tlbl">theme</span></button>
+      <a class="tty-btn mode-switch sales-link" href="/sales/" data-switch title="Switch to sales mode" aria-label="Switch to sales mode: my sales numbers"><span class="ms-track" aria-hidden="true"><span class="ms-thumb"></span></span>${T("nav.topSales", "span", "ms-l")}</a>
     </div>`;
         const vis = C.order.filter((o) => o.on).map((o) => o.id);
         const navIds = vis.filter((id) => id !== "contact"),
@@ -1122,7 +1125,10 @@
       <h1>${T("site.first")} ${T("site.last", "em")}</h1>
       ${T("hero.bio", "p", "bio", true)}
       <div class="actions" style="--cols:${navCount > 4 ? 3 : Math.max(1, navCount)}">
-        <a class="btn primary" href="${vis.includes("contact") ? "#contact" : "#studio"}">${T("nav.cta")} <span class="arrow" aria-hidden="true">→</span></a>
+        <div class="cta-row">
+          <a class="btn primary" href="${vis.includes("contact") ? "#contact" : "#studio"}">${T("nav.cta")} <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn book" href="https://calendly.com/alinategh-pro?utm_source=alinategh.com&amp;utm_campaign=dev" target="_blank" rel="noopener">${T("nav.book")} <span aria-hidden="true">↗</span></a>
+        </div>
         ${nav}
       </div>
       <div class="term-foot">${T("site.location")}${T("site.school")}</div>
@@ -1132,7 +1138,7 @@
             .map((o) => (SECT[o.id] ? SECT[o.id](o) : ""))
             .join("");
         $("#footer").innerHTML =
-            `${T("footer.line", "p")}<button class="tty-btn" type="button" data-open-tty>${T("nav.footTty")} <kbd aria-hidden="true">press \`</kbd></button>${T("footer.copy", "p")}`;
+            `${T("footer.line", "p")}<button class="tty-btn" type="button" data-open-tty>${T("nav.footTty")} <kbd aria-hidden="true">press \`</kbd></button><p class="foot-switch">${T("footer.sales")} <a href="/sales/" data-switch>${T("footer.salesLink")} →</a></p>${T("footer.copy", "p")}`;
         const hp = $("#homePiano");
         if (hp) buildPiano(hp, HOME_KEYS, onHomeKey);
         renderStudioChrome();
