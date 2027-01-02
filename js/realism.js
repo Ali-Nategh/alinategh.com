@@ -265,7 +265,7 @@ void main() {
     }
     _grid() {
       const gl = this.gl, { x, y, w, h } = this.r;
-      const cols = (this.cols = w >= h ? 44 : 26), rows = (this.rows = clamp(Math.round((cols * h) / w), 14, 46));
+      const cols = (this.cols = w >= h ? 36 : 22), rows = (this.rows = clamp(Math.round((cols * h) / w), 14, 46));
       const n = (this.n = cols * rows);
       this.P = new Float32Array(n * 3); this.O = new Float32Array(n * 3); this.N = new Float32Array(n * 3); this.UV = new Float32Array(n * 2); this.inv = new Float32Array(n).fill(1);
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
@@ -288,7 +288,7 @@ void main() {
         if (j + 3 < rows) add(k, k + cols * 3, 0.55);
         if (i + 2 < cols && j + 2 < rows) { add(k, k + cols * 2 + 2, 0.5); add(k + 2, k + cols * 2, 0.5); }
       }
-      this.C = new Float32Array(C); this.R = this.P.slice(); this.pins = null;
+      this.C = new Float32Array(C); this.R = this.P.slice(); this.pins = null; this.sub = 2; this.iters = 7;
       const idx = [];
       for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) { const k = j * cols + i; idx.push(k, k + 1, k + cols, k + 1, k + cols + 1, k + cols); }
       this.idx = new Uint16Array(idx);
@@ -308,7 +308,15 @@ void main() {
     }
     pull(x, y, z) { this.gx = x; this.gy = y; this.gz = z; }
     step(dt) {
-      const P = this.P, O = this.O, n = this.n, C = this.C, g = 1700, damp = 0.985, sub = 3, h = dt / sub;
+      const t0 = performance.now();
+      const P = this.P, O = this.O, R = this.R, n = this.n, C = this.C, g = 1700, damp = 0.985, sub = this.sub, h = dt / sub;
+      /* which particles are still joined to the stub (below the tear): decided once per frame */
+      const pinned = [];
+      if (this.pins) for (let k = 0; k < n; k++) if (this.pins(k, R[k * 3], R[k * 3 + 1])) pinned.push(k * 3);
+      const hold = () => {
+        if (this.grab) for (const [k, dx, dy] of this.grab) { const i = k * 3; P[i] = this.gx + dx; P[i + 1] = this.gy + dy; P[i + 2] = this.gz; }
+        for (const i of pinned) { P[i] = O[i] = R[i]; P[i + 1] = O[i + 1] = R[i + 1]; P[i + 2] = O[i + 2] = 0; }
+      };
       for (let s = 0; s < sub; s++) {
         for (let k = 0; k < n; k++) {
           const i = k * 3, x = P[i], y = P[i + 1], z = P[i + 2];
@@ -317,9 +325,8 @@ void main() {
           O[i] = x; O[i + 1] = y; O[i + 2] = z;
           P[i] = x + vx; P[i + 1] = y + vy; P[i + 2] = z + vz - g * h * h;
         }
-        /* the pinched patch is held by the hand */
-        if (this.grab) for (const [k, dx, dy] of this.grab) { const i = k * 3; P[i] = this.gx + dx; P[i + 1] = this.gy + dy; P[i + 2] = this.gz; }
-        for (let it = 0; it < 10; it++) {
+        hold();
+        for (let it = 0; it < this.iters; it++) {
           for (let c = 0; c < C.length; c += 4) {
             const a = C[c] * 3, b = C[c + 1] * 3, rest = C[c + 2], st = C[c + 3];
             const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2];
@@ -327,12 +334,16 @@ void main() {
             P[a] += dx * diff; P[a + 1] += dy * diff; P[a + 2] += dz * diff;
             P[b] -= dx * diff; P[b + 1] -= dy * diff; P[b + 2] -= dz * diff;
           }
-          if (this.grab) for (const [k, dx, dy] of this.grab) { const i = k * 3; P[i] = this.gx + dx; P[i + 1] = this.gy + dy; P[i + 2] = this.gz; }
-          for (let k = 0; k < n; k++) if (P[k * 3 + 2] < 0) P[k * 3 + 2] = 0;         // it can't go through the page
-          /* particles still joined to the stub (below the tear) stay where they are */
-          if (this.pins) for (let k = 0; k < n; k++) if (this.pins(k, this.R[k * 3], this.R[k * 3 + 1])) { const i = k * 3; P[i] = O[i] = this.R[i]; P[i + 1] = O[i + 1] = this.R[i + 1]; P[i + 2] = O[i + 2] = 0; }
+          for (let k = 2; k < n * 3; k += 3) if (P[k] < 0) P[k] = 0;               // it can't go through the page
+          hold();
         }
       }
+      /* a frame budget: on a slow machine, fewer solver passes (the paper gets a touch softer, the motion stays smooth) */
+      const ms = performance.now() - t0; this.calls = (this.calls || 0) + 1;
+      if (this.calls <= 8) return;                                   // the first frames include the JIT warming up
+      this.cost = this.cost === undefined ? ms : this.cost * 0.7 + ms * 0.3;
+      if (this.sub > 1 && this.cost > 9) { this.sub = 1; this.cost *= 0.55; }                  // 14 passes → 7
+      else if (this.sub === 1 && this.cost > 8 && this.iters > 6) { this.iters--; this.cost *= 0.85; }
     }
     _normals() {
       const P = this.P, N = this.N, cols = this.cols, rows = this.rows;

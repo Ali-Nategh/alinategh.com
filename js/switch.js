@@ -400,17 +400,21 @@
       let stubT = null;
       try {
         await new Promise((done) => {
-          let last = performance.now();
+          let last = performance.now(), frames = 0, slow = 0, bail = null;
           const loop = (now) => {
-            const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+            const gap = now - last, dt = Math.min(1 / 30, gap / 1000); last = now;
             if (skipped) return done();
+            /* a safety net for slow machines: if the sheet can't keep 20 fps, it fades away instead of stuttering */
+            if (tPull !== null && bail === null && frames++ > 2) { slow = slow * 0.8 + (gap > 50 ? 0.2 : 0); if (frames > 12 && slow > 0.6) bail = now; }
             const ty = hand.y, frac = Math.max(0, Math.min(1, (ty - H * 0.05) / (H * 0.95)));
             /* the pinch starts a third of the way down the tear */
             if (tPull === null && frac > 0.33) { tPull = now; paper.pinch(cx, cy, pinchR); }
             paper.pins = tearDone ? null : (k, x, y) => x < x0 + rect.w * 0.035 && y > ty + 8;
             if (tPull !== null) { const [gx, gy, gz] = at((now - tPull) / 1000); paper.pull(gx, gy, gz); }
             paper.step(dt);
-            paper.draw({ tearV: tearDone ? 1 : frac });
+            const fade = bail === null ? 1 : Math.max(0, 1 - (now - bail) / 350);
+            paper.draw({ tearV: tearDone ? 1 : frac, fade });
+            if (bail !== null && fade === 0 && tearDone && (stubT === null || now - stubT > 820)) return done();
             /* the stub goes once the sheet is well on its way */
             if (tearDone && stubT === null) stubT = now + 280;
             if (stubT !== null && now > stubT) {
