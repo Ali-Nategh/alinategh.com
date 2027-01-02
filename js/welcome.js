@@ -15,7 +15,7 @@
     document.title = `Ali Nategh | Welcome, ${company}`;
     if ($("hello")) $("hello").textContent = `Hi, ${company} team.`;
     if ($("intro")) $("intro").textContent = "I'm Ali. I write software and I sell.";
-    if ($("salesText")) $("salesText").textContent = `#1-ranked seller at 121% of monthly target, looking for a BDR or SDR seat. The numbers, the cycle and the record, prepared for ${company}.`;
+    if ($("salesText")) $("salesText").textContent = `#1-ranked seller at 121% of monthly quota, looking for a BDR or SDR seat. The numbers, the cycle and the record, prepared for ${company}.`;
     const door = document.querySelector(".door-sales");
     if (door) door.href = "/sales/?for=" + encodeURIComponent(company);
   }
@@ -23,12 +23,12 @@
   /* the sales door's display: greets the company first, then settles on the headline number */
   const m = $("doorMatrix");
   if (m && window.DotMatrix) {
-    const dm = window.DotMatrix(m, { cells: 8 });
-    if (!company) dm.show("121% TGT");
+    const dm = window.DotMatrix(m, { cells: 10 });
+    if (!company) dm.show("121% QUOTA");
     else {
       const hi = `HI ${company}`;
-      const settle = () => setTimeout(() => dm.show("121% TGT"), hi.length <= 8 ? 2200 : 400);
-      if (hi.length <= 8) { dm.show(hi); settle(); } else dm.marquee(hi, settle);
+      const settle = () => setTimeout(() => dm.show("121% QUOTA"), hi.length <= 10 ? 2200 : 400);
+      if (hi.length <= 10) { dm.show(hi); settle(); } else dm.marquee(hi, settle);
     }
   }
 })();

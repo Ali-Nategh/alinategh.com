@@ -7,7 +7,7 @@
 
   /* ---------- the display: ten 5×7 dot-matrix cells (js/dotmatrix.js) ---------- */
   const READOUTS = [
-    ["121% TGT", "Average monthly sales target · HUGO BOSS"],
+    ["121% QUOTA", "Average monthly quota attainment · HUGO BOSS"],
     ["RANK #1", "Top salesperson every month since training"],
     ["$43K /MO", "Personal sales a month · about $10K a week"],
     ["$20K /WK", "Holiday weeks, when the store sells ~$125K a month"],
@@ -19,7 +19,7 @@
   ];
   const ROLES = {
     bdr: ["BDR READY", "<b>BDR / SDR · ready now.</b> I open conversations with strangers all day, and every follow-up lives in a 100+ client book in the CRM."],
-    ae: ["AE NEXT", "<b>Account Executive · next seat.</b> 121% of target comes from discovery and consultative selling, with a 2.2 UPT from upselling."],
+    ae: ["AE NEXT", "<b>Account Executive · next seat.</b> 121% of quota comes from discovery and consultative selling, with a 2.2 UPT from upselling."],
     se: ["SE COMPAT", "<b>Sales Engineer · compatible.</b> A CS degree and two years shipping a SaaS app: I can demo the API and explain it to the buyer."],
   };
   const lcd = $(".lcd"), canvas = $("#lcdMatrix"), sub = $("#lcdSub"), fit = $("#roleFit");
@@ -152,7 +152,7 @@
       el("line", { x1: x0, y1: y0, x2: x1, y2: y1, class: (major ? "major " : "") + (hot ? "hot" : "") }, g);
       if (major) { const [tx, ty] = pt(a, R - 20); el("text", { x: tx, y: ty + 3, class: hot ? "hot" : "" }, g).textContent = v; }
     }
-    el("text", { x: CX, y: 70, class: "vu-word" }, g).textContent = "% TARGET";
+    el("text", { x: CX, y: 70, class: "vu-word" }, g).textContent = vu.dataset.word || "% QUOTA";
     vu.dataset.v = Number(getComputedStyle(vu).getPropertyValue("--v")) || 100;
     if (!reduce) { $(".vu-read b", vu).textContent = "0%"; $(".vu-needle", vu).style.setProperty("--a", "-60deg"); }
   });
