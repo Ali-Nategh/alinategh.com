@@ -121,84 +121,174 @@
   }
   /* a point along an SVG path, on screen (through any scaling of the svg) */
   function screenPt(path, len) {
-    const svg = path.ownerSVGElement, pt = path.getPointAtLength(len), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
-    return [r.left + ((pt.x - vb.x) / vb.width) * r.width, r.top + ((pt.y - vb.y) / vb.height) * r.height];
+    const m = path.getScreenCTM(), pt = path.getPointAtLength(len);
+    return [m.a * pt.x + m.c * pt.y + m.e, m.b * pt.x + m.d * pt.y + m.f];
   }
   async function write(pen, paths, pxPerSec) {
     for (const p of paths) {
       const L = p.getTotalLength(), [sx, sy] = screenPt(p, 0);
       const hop = Math.hypot(sx - pen.x, sy - pen.y);
       if (hop > 2) await pen.travel(sx, sy, 30 + hop / 6, 0.6);
-      const sc = p.ownerSVGElement.getBoundingClientRect().width / p.ownerSVGElement.viewBox.baseVal.width;
+      const m = p.getScreenCTM(), sc = Math.hypot(m.a, m.b);
       p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.opacity = 1;
       await tween(Math.max(60, ((L * sc) / pxPerSec) * 1000), (k) => { p.style.strokeDashoffset = L * (1 - k); const [x, y] = screenPt(p, L * k); pen.at(x, y); }, (k) => k);
     }
   }
 
+  /* a click or key press finishes the running transition at once (and never reaches a link underneath) */
+  function skippable() {
+    skipped = false;
+    const shield = layer("sw-shield");
+    const skip = () => { skipped = true; };
+    addEventListener("pointerdown", skip); addEventListener("keydown", skip);
+    return () => { removeEventListener("pointerdown", skip); removeEventListener("keydown", skip); setTimeout(() => shield.remove(), skipped ? 450 : 0); };
+  }
+  const wait = (ms) => new Promise((r) => { const t0 = performance.now(); (function s() { skipped || performance.now() - t0 >= ms ? r() : requestAnimationFrame(s); })(); });
+  /* the sales page's notepad margin, where the tear runs (css/sales.css: --mx) */
+  const salesMargin = (W) => (W <= 560 ? 10 : Math.max(14, (W - 1240) / 2 - 28));
+  /* view transitions carry a snapshot of the old page to the new one (Chrome, Edge, Safari 18.2+) */
+  const canCarry = () => "onpagereveal" in window && "onpageswap" in window && !!document.startViewTransition;
+  /* a ragged tear down the margin, as clip paths for the torn sheet (right) and the stub (left) */
+  function tearPoints(W, H, M) {
+    const pts = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let y = -10; y <= H + 10; y += 9) pts.push([M + (rnd() - 0.5) * 6 + Math.sin(y / 31) * 1.4, y]);
+    const poly = (list) => list.map(([x, y]) => `${x.toFixed(1)}px ${y}px`).join(",");
+    return { pts, sheetClip: `polygon(${poly([...pts].reverse())}, ${W + 40}px -20px, ${W + 40}px ${H + 20}px)`, stubClip: `polygon(-20px -20px, ${poly(pts)}, -20px ${H + 20}px)` };
+  }
+  const stubPeel = (k, M, H) => `translate(${(-(M + 60) * k * k).toFixed(1)}px, ${(-H * 0.1 * k).toFixed(1)}px) rotate(${(-12 * k * k).toFixed(2)}deg)`;
+  const inkPath = (d, w = "2.4") => attrs(document.createElementNS(NS, "path"), { d, fill: "none", stroke: INK, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" });
+  const hidePath = (p, shown) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = shown ? 0 : L; return p; };
+  function drawSignature(svg, W, H, shown) {
+    const sw = Math.min(W * 0.78, 760), sh = (sw * SIG.h) / SIG.w, sx = sw / SIG.w, x0 = (W - sw) / 2, y0 = H * 0.42 - sh / 2;
+    const g = attrs(document.createElementNS(NS, "g"), { class: "sw-sig", transform: `translate(${x0} ${y0}) scale(${sx})` });
+    svg.appendChild(g);
+    SIG.paths.forEach((d) => { const p = inkPath(d, (2.6 / sx).toFixed(3)); g.appendChild(p); p.style.opacity = shown ? 1 : 0; if (shown) hidePath(p, true); });
+  }
+  function drawSwoop(svg, ex, ey, W, H, M, shown) {
+    return hidePath(svg.appendChild(inkPath(`M${ex} ${ey} C${ex + 40} ${ey + 30} ${W * 0.55} ${H * 0.9} ${W * 0.3} ${H * 0.66} S ${M + 20} ${H * 0.08} ${M} ${H * 0.05}`)), shown);
+  }
+  function drawTear(svg, tear, shown) {
+    const from = tear.pts.findIndex(([, y]) => y >= svg.viewBox.baseVal.height * 0.05) || 0;
+    const line = inkPath("M" + tear.pts.slice(from).map(([x, y]) => `${x.toFixed(1)} ${y}`).join(" L"), "2.2");
+    const fib = attrs(document.createElementNS(NS, "path"), { d: "M" + tear.pts.map(([x, y]) => `${(x + 1.6).toFixed(1)} ${y}`).join(" L"), fill: "none", stroke: "#e8e1cf", "stroke-width": "1.4", "stroke-linejoin": "round", opacity: ".7" });
+    svg.appendChild(fib); svg.appendChild(line);
+    return { line: hidePath(line, shown), fib: hidePath(fib, shown) };
+  }
+  /* the view-transition half: the snapshot of the signed page is the torn sheet, carried off to the upper right;
+     the stub (html.sw-sign::before, drawn from the first frame) peels away to the left just after */
+  async function carryOff(vt, st) {
+    const W = innerWidth, H = innerHeight, M = salesMargin(W);
+    try { await vt.ready; } catch { html.classList.remove("sw-sign"); return; }
+    if (window.__swHold) window.__swHold.cancel();
+    const N = 24, sheet = [], shadow = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, k = t * t * (3 - 2 * t);
+      const tf = (dx, dy) => `translate(${(dx + W * 1.15 * k * k).toFixed(1)}px, ${(dy - H * 0.28 * k).toFixed(1)}px) rotate(${(20 * k * k).toFixed(2)}deg)`;
+      sheet.push({ offset: t, transform: tf(0, 0), transformOrigin: `${W}px ${H}px`, clipPath: st.sheetClip });
+      shadow.push({ offset: t, transform: tf(-10 - 26 * k, 14 + 18 * k), transformOrigin: `${W}px ${H}px`, opacity: 0.55 * (1 - 0.3 * k) });
+    }
+    /* a soft shadow on the new page, under the sheet as it lifts */
+    const sh = layer("sw-tear"); sh.style.filter = "blur(18px)"; const shp = document.createElement("div"); shp.className = "sw-tear-piece"; shp.style.cssText = `background:#000;clip-path:${st.sheetClip}`; sh.appendChild(shp);
+    sh.style.zIndex = 2147481000;
+    const stop = skippable();
+    const dur = st.skip ? 1 : 1050;
+    const a1 = html.animate(sheet, { duration: dur, pseudoElement: "::view-transition-old(root)", fill: "forwards" });
+    const a2 = sh.animate(shadow, { duration: dur, fill: "forwards" });
+    const peel = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, k = t * t * (3 - 2 * t); peel.push({ offset: t, transform: stubPeel(k, M, H), transformOrigin: `0 ${H}px`, opacity: t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3 }); }
+    const a3 = html.animate(peel, { duration: st.skip ? 1 : 760, delay: st.skip ? 0 : 620, pseudoElement: "::before", fill: "forwards" });
+    const onSkip = () => [a1, a2, a3].forEach((a) => { try { a.finish(); } catch {} });
+    const poll = setInterval(() => { if (skipped) onSkip(); }, 50);
+    try { await Promise.all([a1.finished, a3.finished]); } catch {}
+    clearInterval(poll); stop();
+    html.classList.remove("sw-sign"); a3.cancel(); sh.remove();
+  }
+
   /* ---------- out halves: end with the screen fully covered ---------- */
   const OUT = {
     /* the page fades to a clean sheet of its own colour; the pen writes on it on the other side */
+    /* the pen signs the developer page itself (dimmed and blurred), sweeps to the margin and glides down it,
+       leaving a ragged tear behind. Where the browser can carry a snapshot of the page across (view
+       transitions), the sales page then tears that snapshot off; elsewhere the page fades to its colour first */
     async sign(from, to) {
-      const bg = devColors().bg;
-      const sheet = layer("sw-sheet", { background: bg });
-      await sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: "ease-out", fill: "forwards" }).finished;
-      return { cover: bg };
+      const W = innerWidth, H = innerHeight, M = salesMargin(W), bg = devColors().bg;
+      const stop = skippable();
+      const dim = layer("sw-sign-dim", { background: `color-mix(in srgb, ${bg} 45%, transparent)` });
+      const ink = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); const inkL = layer("sw-fx"); inkL.appendChild(ink);
+      const pen = makePen();
+      const tear = tearPoints(W, H, M);
+      try {
+        await dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out", fill: "forwards" }).finished;
+        drawSignature(ink, W, H, false);
+        const paths = [...ink.querySelectorAll(".sw-sig path")];
+        const [x0, y0] = screenPt(paths[0], 0);
+        pen.at(W + 60, H + 120, 1); pen.style.opacity = 1;
+        await pen.travel(x0, y0, 420, 1);
+        await write(pen, paths, 1400);
+        const swoop = drawSwoop(ink, pen.x, pen.y, W, H, M, false);
+        let Ls = swoop.getTotalLength();
+        await tween(900, (k) => { swoop.style.strokeDashoffset = Ls * (1 - k); const q = swoop.getPointAtLength(Ls * k); pen.tilt = 32 - 14 * k; pen.at(q.x, q.y); }, inOut);
+        /* down the margin: the ink follows the tear, with torn fibres just behind the pen */
+        const { line, fib } = drawTear(ink, tear, false);
+        const Ll = line.getTotalLength(), Lf = fib.getTotalLength();
+        await tween(950, (k) => {
+          line.style.strokeDashoffset = Ll * (1 - k); fib.style.strokeDashoffset = Lf * (1 - Math.max(0, k - 0.04));
+          const q = line.getPointAtLength(Ll * k); pen.tilt = 18 + 4 * Math.sin(k * 9); pen.at(q.x, q.y);
+        }, (k) => (k < 0.2 ? 2.5 * k * k : 0.1 + 0.9 * ((k - 0.2) / 0.8) ** 1.15));
+        await pen.travel(pen.x + W * 0.3, pen.y - H * 0.5, 380, 1.2);
+        pen.style.opacity = 0;
+      } finally { stop(); }
+      const state = { sheetClip: tear.sheetClip, stubClip: tear.stubClip, stub: bg, W, H, skip: skipped };
+      if (canCarry() && !skipped) return { cover: "", vt: true, ...state };
+      /* no view transitions here: settle on a flat sheet of the page's colour, redrawn on the other side */
+      await tween(260, (k) => { dim.style.background = `color-mix(in srgb, ${bg} ${45 + 55 * k}%, transparent)`; });
+      return { cover: bg, ...state };
     },
 
-    async pixel() {
-      const G = grid(), $ = dollarCells(G), dev = devColors();
-      const [cv, g] = canvasLayer();
-      const cx = G.cols / 2, cy = G.rows / 2, maxD = Math.hypot(cx, cy);
-      const cells = [];
-      for (let j = 0; j < G.rows; j++) for (let i = 0; i < G.cols; i++) {
-        const k = j * G.cols + i, inD = $.has(k);
-        cells.push({ i, j, inD, on: inD ? Math.random() * 420 : 0, die: 620 + (Math.hypot(i - cx, j - cy) / maxD) * 620 + Math.random() * 260 + (inD ? 260 : 0) });
-      }
-      const t0 = performance.now(), END = 1700;
-      for (;;) {
-        const t = performance.now() - t0;
-        g.clearRect(0, 0, G.W, G.H);
-        g.fillStyle = "rgba(4,5,8," + Math.min(0.35, t / 1200).toFixed(3) + ")";
-        g.fillRect(0, 0, G.W, G.H);
-        for (const p of cells) {
-          const x = p.i * G.c, y = p.j * G.c;
-          if (t >= p.die) { g.fillStyle = "#050505"; g.fillRect(x, y, G.c + 0.5, G.c + 0.5); continue; }
-          if (p.inD && t >= p.on) {
-            const k = Math.min(1, (t - p.on) / 140), s = G.c * (0.35 + 0.65 * ease(k));
-            g.fillStyle = k < 1 ? "#fff6dc" : dev.accent;
-            g.fillRect(x + (G.c - s) / 2, y + (G.c - s) / 2, s - 1, s - 1);
-          }
-          if (t >= p.die - 90) { g.fillStyle = "rgba(5,5,5,.55)"; g.fillRect(x, y, G.c, G.c); }
-        }
-        if (t >= END) break;
-        await frame();
-      }
-      return { cover: "#050505" };
-    },
-
+    /* the power console: mini Ali presses the key, the developer site comes up on its screen, and the
+       screen grows into the page. A click or a key skips straight there. */
     async boot(from) {
-      /* the power panel: a dimmed page, a small console with a power key, and mini Ali to press it */
+      const W = innerWidth, H = innerHeight;
+      const stop = skippable();
       const dim = layer("sw-dim");
       const panel = layer("sw-power");
-      panel.innerHTML = '<div class="sw-power-card"><div class="sw-screen"><span class="sw-screen-line"></span></div><div class="sw-power-row"><span class="sw-power-label">DEV MODE</span><button class="sw-power-key" type="button" tabindex="-1" aria-hidden="true"><i></i></button></div><div class="sw-lane"></div></div>';
-      const lane = panel.querySelector(".sw-lane"), key = panel.querySelector(".sw-power-key"), card = panel.querySelector(".sw-power-card");
-      await frame();
-      dim.classList.add("is-on"); card.classList.add("is-on");
+      /* the screen has the window's shape, so the page on it is the page you'll land on */
+      const sw = Math.round(Math.min(340, W * 0.82, (H * 0.5 * W) / H)), sh = Math.round((sw * H) / W);
+      panel.innerHTML = `<div class="sw-power-card" style="width:${sw + 36}px"><div class="sw-screen" style="height:${sh}px"><span class="sw-screen-line"></span><span class="sw-screen-text">ali@dev:~$ startx</span></div><div class="sw-power-row"><span class="sw-power-label">DEV MODE</span><button class="sw-power-key" type="button" tabindex="-1" aria-hidden="true"><i></i></button></div><div class="sw-lane"></div></div>`;
+      const lane = panel.querySelector(".sw-lane"), key = panel.querySelector(".sw-power-key"), card = panel.querySelector(".sw-power-card"), screen = panel.querySelector(".sw-screen");
+      /* the developer site loads into a window-sized frame that will sit on the screen */
+      const fly = layer("sw-fly"); fly.style.opacity = 0;
+      const frameEl = document.createElement("iframe");
+      frameEl.src = "/"; frameEl.tabIndex = -1; frameEl.setAttribute("aria-hidden", "true"); frameEl.title = "";
+      fly.appendChild(frameEl);
+      const loaded = new Promise((r) => { frameEl.addEventListener("load", r, { once: true }); setTimeout(r, 3000); });
       const mini = window.miniAli && document.getElementById("mini") && !document.getElementById("mini").hidden ? window.miniAli : null;
-      if (mini) { html.classList.add("sw-booting"); await sleep(260); mini.lane(lane); await sleep(520); mini.wave(); await sleep(420); }
-      else await sleep(520);
-      key.classList.add("is-down");
-      await sleep(160);
-      card.classList.add("is-live");
-      await sleep(380);
-      /* the console screen swallows the page */
-      const r = card.querySelector(".sw-screen").getBoundingClientRect();
-      const blk = layer("sw-black");
-      blk.style.clipPath = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 10px)`;
-      await blk.animate([{ clipPath: blk.style.clipPath }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 520, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" }).finished;
-      if (mini) mini.lane(null);
-      return { cover: "#000" };
+      try {
+        await frame();
+        dim.classList.add("is-on"); card.classList.add("is-on");
+        if (mini) { html.classList.add("sw-booting"); await wait(260); mini.lane(lane); await wait(520); mini.wave(); await wait(420); }
+        else await wait(520);
+        key.classList.add("is-down");
+        await wait(160);
+        card.classList.add("is-live");
+        await Promise.race([loaded, wait(skipped ? 0 : 2400)]);
+        /* the page comes up on the screen */
+        const r = screen.getBoundingClientRect(), sc = r.width / W;
+        Object.assign(fly.style, { transformOrigin: "0 0", transform: `translate(${r.left}px, ${r.top}px) scale(${sc})`, borderRadius: 8 / sc + "px" });
+        await tween(260, (k) => { fly.style.opacity = k; });
+        await wait(420);
+        if (mini) mini.lane(null);
+        /* and the screen grows into the page */
+        await tween(560, (k) => {
+          const s2 = sc + (1 - sc) * k;
+          fly.style.transform = `translate(${r.left * (1 - k)}px, ${r.top * (1 - k)}px) scale(${s2})`;
+          fly.style.borderRadius = (8 / s2) * (1 - k) + "px";
+          card.style.opacity = dim.style.opacity = String(1 - k);
+        }, inOut);
+      } finally { stop(); }
+      return { cover: "" };
     },
+
 
     async curtain(from, to) {
       const sheet = layer("sw-sheet", { background: colorOf(to) });
@@ -224,119 +314,42 @@
 
   /* ---------- in halves: start covered, end with the page showing ---------- */
   const IN = {
-    async sign(cover) {
-      const W = innerWidth, H = innerHeight;
-      const mr = document.querySelector(".margin-rule");
-      const M = mr ? mr.getBoundingClientRect().left + 0.5 : Math.max(14, (W - 1240) / 2 - 28);
-      /* the old page, as a sheet of its colour, split along a ragged tear at the margin: a stub and the sheet */
-      const pts = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let y = -10; y <= H + 10; y += 9) pts.push([M + (rnd() - 0.5) * 6 + Math.sin(y / 31) * 1.4, y]);
-      const poly = (list) => list.map(([x, y]) => `${x.toFixed(1)}px ${y}px`).join(",");
-      const wrap = layer("sw-tear", { background: "transparent" });
-      const sheet = document.createElement("div"); sheet.className = "sw-tear-piece"; sheet.style.background = cover;
-      sheet.style.clipPath = `polygon(${poly([...pts].reverse())}, ${W + 40}px -20px, ${W + 40}px ${H + 20}px)`;
-      wrap.appendChild(sheet);
-      const stub = layer("sw-tear"); const stubPiece = document.createElement("div"); stubPiece.className = "sw-tear-piece"; stubPiece.style.background = cover;
-      stubPiece.style.clipPath = `polygon(-20px -20px, ${poly(pts)}, -20px ${H + 20}px)`; stub.appendChild(stubPiece);
-      const onSheet = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); sheet.appendChild(onSheet);
-      const fx = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); const fxL = layer("sw-fx"); fxL.appendChild(fx);
+    /* where the browser carried the signed page across as a snapshot, tear that snapshot off */
+    async sign(cover, st) {
+      const vt = window.__swVT;
+      if (vt && st && st.vt) { await carryOff(vt, st); return; }
+      html.classList.remove("sw-sign");
+      cover = cover || (st && st.stub) || "#0a1124";
+      /* otherwise: the same sheet, redrawn flat in the page's colour, signature and tear included */
+      const W = innerWidth, H = innerHeight, M = salesMargin(W);
+      const tear = st && st.sheetClip ? st : tearPoints(W, H, M);
+      const wrap = layer("sw-tear");
+      const sheet = document.createElement("div"); sheet.className = "sw-tear-piece"; sheet.style.background = cover; sheet.style.clipPath = tear.sheetClip; wrap.appendChild(sheet);
+      const stub = layer("sw-tear"); const stubPiece = document.createElement("div"); stubPiece.className = "sw-tear-piece"; stubPiece.style.background = cover; stubPiece.style.clipPath = tear.stubClip; stub.appendChild(stubPiece);
+      const ink = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${W} ${H}`, class: "sw-ink" }); sheet.appendChild(ink);
+      drawSignature(ink, W, H, true);
+      const paths = [...ink.querySelectorAll(".sw-sig path")], last = paths[paths.length - 1];
+      const [ex, ey] = screenPt(last, last.getTotalLength());
+      drawSwoop(ink, ex, ey, W, H, M, true);
+      drawTear(ink, tearPoints(W, H, M), true);
       uncover();
-      skipped = false;
-      const skip = () => { skipped = true; };
-      addEventListener("pointerdown", skip, { once: true }); addEventListener("keydown", skip, { once: true });
-      const pen = makePen();
-      /* a click during the transition skips it, and must not reach a link underneath */
-      const shield = layer("sw-shield");
+      if (st && st.skip) { wrap.remove(); stub.remove(); return; }
+      const stop = skippable();
       try {
-        /* the signature, across the middle of the sheet */
-        const sw = Math.min(W * 0.78, 760), sh = (sw * SIG.h) / SIG.w;
-        const sg = attrs(document.createElementNS(NS, "svg"), { viewBox: `0 0 ${SIG.w} ${SIG.h}`, class: "sw-ink" });
-        Object.assign(sg.style, { left: (W - sw) / 2 + "px", top: H * 0.42 - sh / 2 + "px", width: sw + "px", height: sh + "px" });
-        sheet.appendChild(sg);
-        const paths = SIG.paths.map((d) => { const p = attrs(document.createElementNS(NS, "path"), { d, fill: "none", stroke: INK, "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round" }); p.style.opacity = 0; sg.appendChild(p); return p; });
-        const [x0, y0] = screenPt(paths[0], 0);
-        pen.at(W + 60, H + 120, 1); pen.style.opacity = 1;
-        await pen.travel(x0, y0, 420, 1);
-        await write(pen, paths, 1400);
-        /* the tail: under the name and up to the top of the margin */
-        const [ex, ey] = [pen.x, pen.y];
-        const swoop = attrs(document.createElementNS(NS, "path"), { d: `M${ex} ${ey} C${ex + 40} ${ey + 30} ${W * 0.55} ${H * 0.9} ${W * 0.3} ${H * 0.66} S ${M + 20} ${H * 0.08} ${M} ${H * 0.05}`, fill: "none", stroke: INK, "stroke-width": "2.4", "stroke-linecap": "round" });
-        onSheet.appendChild(swoop);
-        let L = swoop.getTotalLength(); swoop.style.strokeDasharray = L; swoop.style.strokeDashoffset = L;
-        await tween(900, (k) => { swoop.style.strokeDashoffset = L * (1 - k); const q = swoop.getPointAtLength(L * k); pen.tilt = 32 - 14 * k; pen.at(q.x, q.y); }, inOut);
-        /* torn paper fibres along the sheet's edge, and the ink line down the margin */
-        const fib = attrs(document.createElementNS(NS, "path"), { d: "M" + pts.map(([x, y]) => `${(x + 0.8).toFixed(1)} ${y}`).join(" L"), fill: "none", stroke: "#e8e1cf", "stroke-width": "1.6", "stroke-linejoin": "round", opacity: ".75" });
-        onSheet.appendChild(fib);
-        const FL = fib.getTotalLength(); fib.style.strokeDasharray = FL; fib.style.strokeDashoffset = FL;
-        const lp = attrs(document.createElementNS(NS, "path"), { d: `M${M} ${H * 0.05} L${M} ${H + 30}`, fill: "none", stroke: INK, "stroke-width": "2.2", "stroke-linecap": "round" });
-        fx.appendChild(lp); L = lp.getTotalLength(); lp.style.strokeDasharray = L; lp.style.strokeDashoffset = L;
-        wrap.style.transformOrigin = `${W}px ${H}px`;
-        wrap.style.filter = "drop-shadow(-6px 0 10px rgba(0,0,0,.35))";
-        /* the pen glides down the margin, drawing the line and tearing the page as it goes */
-        await tween(950, (k) => {
-          lp.style.strokeDashoffset = L * (1 - k); const q = lp.getPointAtLength(L * k);
-          pen.tilt = 18 + 4 * Math.sin(k * 9); pen.at(q.x + Math.sin(k * 40) * 0.8, q.y);
-          fib.style.strokeDashoffset = FL * (1 - Math.min(1, (q.y + 10) / (H + 20)));
-          wrap.style.transform = `translateX(${(5 * k).toFixed(2)}px) rotate(${(2.2 * k * k).toFixed(3)}deg)`;
-        }, (k) => (k < 0.2 ? 2.5 * k * k : 0.1 + 0.9 * ((k - 0.2) / 0.8) ** 1.15));
-        /* the pen lifts away; the torn sheet is carried off and the sales page is underneath */
-        pen.travel(pen.x + W * 0.35, pen.y - H * 0.6, 520, 1.2).then(() => { pen.style.opacity = 0; });
-        await tween(1050, (k) => {
-          wrap.style.transform = `translate(${(5 + W * 1.15 * k * k).toFixed(1)}px, ${(-H * 0.28 * k).toFixed(1)}px) rotate(${(2.2 + 20 * k * k).toFixed(2)}deg)`;
-          wrap.style.filter = `drop-shadow(${-6 - 30 * k}px ${20 * k}px ${10 + 30 * k}px rgba(0,0,0,${0.35 + 0.2 * k}))`;
-        }, (k) => k * k * (3 - 2 * k));
-        /* the stub falls away, and the ink line fades into the page's own margin line */
-        await tween(420, (k) => { stub.style.transform = `translate(${-24 * k}px, ${H * 0.9 * k * k}px) rotate(${-6 * k}deg)`; stub.style.opacity = 1 - k; fxL.style.opacity = 1 - k; });
-      } finally {
-        removeEventListener("pointerdown", skip); removeEventListener("keydown", skip);
-        [wrap, stub, fxL, pen].forEach((e) => e.remove());
-        /* after a skip, keep the shield a moment so the same click does not land on the page */
-        setTimeout(() => shield.remove(), skipped ? 450 : 0);
-      }
+        wrap.style.transformOrigin = `${W}px ${H}px`; stub.style.transformOrigin = `0 ${H}px`;
+        await Promise.all([
+          tween(1050, (k) => {
+            wrap.style.transform = `translate(${(W * 1.15 * k * k).toFixed(1)}px, ${(-H * 0.28 * k).toFixed(1)}px) rotate(${(20 * k * k).toFixed(2)}deg)`;
+            wrap.style.filter = `drop-shadow(${-6 - 30 * k}px ${20 * k}px ${10 + 30 * k}px rgba(0,0,0,${0.35 + 0.2 * k}))`;
+          }, (k) => k * k * (3 - 2 * k)),
+          wait(620).then(() => tween(760, (k) => { stub.style.transform = stubPeel(k, M, H); stub.style.opacity = String(k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3); }, (k) => k * k * (3 - 2 * k))),
+        ]);
+      } finally { stop(); wrap.remove(); stub.remove(); }
     },
 
-    async pixel(cover) {
-      const G = grid();
-      const [cv, g] = canvasLayer();
-      const cells = [];
-      for (let j = 0; j < G.rows; j++) for (let i = 0; i < G.cols; i++) cells.push({ i, j, off: 80 + Math.random() * 760, flash: Math.random() < 0.12 });
-      uncover();
-      const flashC = salesColors().accent;
-      const t0 = performance.now(), END = 980;
-      for (;;) {
-        const t = performance.now() - t0;
-        g.clearRect(0, 0, G.W, G.H);
-        for (const p of cells) {
-          if (t >= p.off + 90) continue;
-          const x = p.i * G.c, y = p.j * G.c;
-          g.fillStyle = p.flash && t >= p.off ? flashC : cover || "#050505";
-          g.fillRect(x, y, G.c + 0.5, G.c + 0.5);
-        }
-        if (t >= END) break;
-        await frame();
-      }
-      cv.remove();
-    },
+    /* the developer site was already shown full size on the console's screen: nothing left to play */
+    async boot() { uncover(); },
 
-    async boot(cover) {
-      /* CRT power-on: a bright line in the middle opens into the picture */
-      const top = layer("sw-half sw-half-top", { background: "#000" });
-      const bot = layer("sw-half sw-half-bot", { background: "#000" });
-      const line = layer("sw-crt-line");
-      const text = layer("sw-boot-text");
-      text.textContent = "ali@dev:~$ startx";
-      uncover();
-      await sleep(260);
-      text.remove();
-      await line.animate([{ transform: "scaleX(0)", opacity: 1 }, { transform: "scaleX(1)", opacity: 1 }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }).finished;
-      const o = { duration: 520, easing: "cubic-bezier(.7,0,.2,1)", fill: "forwards" };
-      await Promise.all([
-        top.animate([{ transform: "translateY(0)" }, { transform: "translateY(-100%)" }], o).finished,
-        bot.animate([{ transform: "translateY(0)" }, { transform: "translateY(100%)" }], o).finished,
-        line.animate([{ opacity: 1, transform: "scaleX(1) scaleY(1)" }, { opacity: 0, transform: "scaleX(1) scaleY(18)" }], { duration: 420, easing: "ease-out", fill: "forwards" }).finished,
-      ]);
-      [top, bot, line].forEach((e) => e.remove());
-    },
 
     async curtain(cover) {
       const sheet = layer("sw-sheet", { background: cover });
@@ -373,7 +386,7 @@
     busy = true;
     let res = { cover: colorOf(to) };
     try { res = (await OUT[style](opts.from || null, to)) || res; } catch {}
-    try { sessionStorage.setItem(KEY, JSON.stringify({ style, cover: res.cover, t: Date.now() })); } catch {}
+    try { sessionStorage.setItem(KEY, JSON.stringify({ ...res, style, t: Date.now() })); } catch {}
     location.href = u.href;
   }
 
@@ -388,19 +401,26 @@
   async function land() {
     let s = null;
     try { s = JSON.parse(sessionStorage.getItem(KEY) || "null"); sessionStorage.removeItem(KEY); } catch {}
-    if (!s || Date.now() - s.t > 6000 || !IN[s.style]) { uncover(); return; }
-    try { await IN[s.style](s.cover); } catch { uncover(); }
+    if (!s || Date.now() - s.t > 6000 || !IN[s.style]) { uncover(); html.classList.remove("sw-sign"); return; }
+    try { await IN[s.style](s.cover, s); } catch { uncover(); html.classList.remove("sw-sign"); }
   }
-  if (html.classList.contains("sw-in")) {
-    if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => requestAnimationFrame(land));
-    else requestAnimationFrame(land);
-  }
+  /* every page reads (and clears) the hand-off note, even when there is nothing to play */
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => requestAnimationFrame(land));
+  else requestAnimationFrame(land);
+
+  /* only the signature switch carries a snapshot across; every other navigation skips the view transition */
+  addEventListener("pageswap", (e) => {
+    if (!e.viewTransition) return;
+    let s = null; try { s = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch {}
+    if (!s || s.style !== "sign" || !s.vt || Date.now() - s.t > 6000) e.viewTransition.skipTransition();
+  });
 
   /* coming back with the browser's back button: clear anything left over from leaving */
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
     busy = false;
     document.querySelectorAll(".sw-layer").forEach((el) => el.remove());
+    html.classList.remove("sw-sign");
     if (window.miniAli) try { window.miniAli.lane(null); } catch {}
     uncover();
   });

@@ -1,6 +1,7 @@
 /* mini Ali: the pixel character that lives at the edge of the page (js/mini.js) */
 /* mini me: a pixel character that lives in the side margins, behind the page content */
-#mini{position:fixed; left:0; top:0; z-index:0; pointer-events:none; will-change:transform}
+/* anchored to the bottom of the screen, so phone toolbars that slide in and out never cover him */
+#mini{position:fixed; left:0; bottom:0; z-index:0; pointer-events:none; will-change:transform}
 #mini canvas{position:absolute; left:0; top:0; display:block; image-rendering:pixelated; image-rendering:crisp-edges}
 #mini .mini-shadow{position:absolute; border-radius:50%; background:radial-gradient(closest-side, rgba(0,0,0,.38), rgba(0,0,0,0)); pointer-events:none}
 #mini .mini-hit{position:absolute; pointer-events:auto; background:transparent; border:0; padding:0; margin:0; cursor:pointer; border-radius:10px; -webkit-tap-highlight-color:transparent}

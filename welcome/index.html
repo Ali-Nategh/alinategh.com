@@ -23,7 +23,7 @@
       if (typeof th === "string") document.documentElement.dataset.palette = th;
       var f = localStorage.getItem("an.salesTheme"); if (/^(night|sage|slate|ivory)$/.test(f || "")) document.documentElement.dataset.salesTheme = f;
       var s = JSON.parse(sessionStorage.getItem("an.switch") || "null");
-      if (s && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); }
+      if (s && s.cover && Date.now() - s.t < 6000) { document.documentElement.classList.add("sw-in"); document.documentElement.style.setProperty("--sw-cover", s.cover); setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000); }
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/css/fonts.css">

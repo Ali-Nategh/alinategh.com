@@ -120,7 +120,7 @@
             /* Arriving from the sales page through a transition: stay covered until js/switch.js plays it in. */
             try {
                 var sw = JSON.parse(sessionStorage.getItem("an.switch") || "null");
-                if (sw && Date.now() - sw.t < 6000) {
+                if (sw && sw.cover && Date.now() - sw.t < 6000) {
                     document.documentElement.classList.add("sw-in");
                     document.documentElement.style.setProperty("--sw-cover", sw.cover);
                     setTimeout(function () { document.documentElement.classList.remove("sw-in"); }, 4000);

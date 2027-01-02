@@ -487,9 +487,10 @@
     const floatTo = p.float && !reduce ? -5 - 3 * Math.sin(now / 420) : 0;
     yOff += (floatTo - yOff) * .1;
     const dy = scrollY - lastScroll; lastScroll = scrollY;
-    if (!reduce) { lag += -dy * (p.ground ? .06 : .2); lag *= .9; lag = Math.max(-36, Math.min(36, lag)); }
+    /* scrolling up would bob him down, past the bottom of the screen: on the ground he only bobs up */
+    if (!reduce) { lag += -dy * (p.ground ? .06 : .2); lag *= .9; lag = Math.max(-36, Math.min(laneEl ? 36 : 0, lag)); }
     const ax = Math.round(pos.x), ay = Math.round(footY() + yOff + lag);
-    root.style.transform = `translate(${ax - CX * S}px, ${ay - FY * S}px)`;
+    root.style.transform = `translate(${ax - CX * S}px, ${ay - FY * S - vh}px)`;
     const air = Math.max(0, -yOff), sw2 = (p.hidden ? 0 : (p.shadowW || 18)) * S * (1 - Math.min(.3, air / 30));
     const scx = (p.hit === 'push' ? CX + face_ * -2 : p.shadowW === 40 ? CX + face_ * 8 : CX) * S;
     shadow.style.cssText = `left:${scx - sw2 / 2}px;top:${(FY + 1) * S - yOff - S}px;width:${sw2}px;height:${3 * S}px;opacity:${p.hidden ? 0 : .85 - Math.min(.45, air / 14)}`;
@@ -514,7 +515,7 @@
     hitKey = '';
     dirty = true;
     pos.x = homeX(side);
-    root.style.transform = `translate(${Math.round(pos.x) - CX * S}px, ${Math.round(footY()) - FY * S}px)`;
+    root.style.transform = `translate(${Math.round(pos.x) - CX * S}px, ${Math.round(footY()) - FY * S - vh}px)`;
     if (!cur) {
       queue = [];
       lastAct = 'enter';
