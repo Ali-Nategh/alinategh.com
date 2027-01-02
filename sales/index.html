@@ -26,18 +26,12 @@
     /* arriving from another page through a transition: stay covered until js/switch.js plays it in */
     try {
       var s = JSON.parse(sessionStorage.getItem("an.switch") || "null"), R = document.documentElement;
-      if (s && Date.now() - s.t < 6000) {
-        if (s.cover) { R.classList.add("sw-in"); R.style.setProperty("--sw-cover", s.cover); setTimeout(function () { R.classList.remove("sw-in"); }, 4000); }
-        /* the signature switch: the old page arrives as a snapshot to tear off, and its stub is drawn here from the first frame */
-        if (s.style === "sign" && s.vt) { R.classList.add("sw-sign"); R.style.setProperty("--sw-stub-bg", s.stub); R.style.setProperty("--sw-stub-clip", s.stubClip); setTimeout(function () { R.classList.remove("sw-sign"); }, 5000); }
+      if (s && s.cover && Date.now() - s.t < 6000) {
+        R.classList.add("sw-in"); R.style.setProperty("--sw-cover", s.cover);
+        /* the signature switch hands over a picture of the signed sheet, so the first frame matches the last one */
+        if (s.picture) R.style.setProperty("--sw-cover-img", 'url("' + s.picture + '")');
+        setTimeout(function () { R.classList.remove("sw-in"); }, 4000);
       }
-      addEventListener("pagereveal", function (e) {
-        var vt = e.viewTransition; if (!vt) return;
-        if (!(s && s.style === "sign" && s.vt && Date.now() - s.t < 6000)) { vt.skipTransition(); return; }
-        window.__swVT = vt;
-        /* hold the snapshot in place until js/switch.js takes over */
-        vt.ready.then(function () { window.__swHold = R.animate([{ transform: "none" }, { transform: "none" }], { duration: 2500, pseudoElement: "::view-transition-old(root)" }); });
-      });
     } catch (e) {}
     document.documentElement.classList.add("js");
     /* the visitor's finish (navy and brass is the default), before first paint */
