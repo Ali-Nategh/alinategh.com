@@ -410,6 +410,12 @@ h1 .hl { display: block; color: var(--accent); transition: color .35s; white-spa
   .datasheet > div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
   .support-meta { grid-template-columns: minmax(0, 1fr); }
 }
+/* laptops in a window that isn't full screen: a roomier margin, easing into the centred layout as the window widens
+   (phones and narrow windows, under 680px, keep the tight margin) */
+@media (min-width: 680px) {
+  :root { --gut: max(clamp(20px, calc(60px - (100vw - var(--wrap)) / 2), 60px), env(safe-area-inset-left, 0px)); --gut-r: max(clamp(20px, calc(48px - (100vw - var(--wrap)) / 2), 48px), env(safe-area-inset-right, 0px)); }
+  body { --mx: max(32px, calc((100vw - var(--wrap)) / 2 - 28px)); }
+}
 @media (max-width: 560px) {
   :root { --strip-h: 58px; }
   body { font-size: 15px; --mx: 10px; }

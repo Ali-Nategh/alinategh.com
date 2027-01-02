@@ -164,11 +164,12 @@
   function swing(vu) {
     const needle = $(".vu-needle", vu), num = $(".vu-read b", vu), target = Number(vu.dataset.v);
     if (reduce) { needle.style.setProperty("--a", ang(target) + "deg"); num.textContent = target + "%"; return; }
-    const t0 = performance.now(), D = 2600;
+    const t0 = performance.now(), D = 3600;
     (function step(now) {
       const t = now - t0;
       if (t >= D) { num.textContent = target + "%"; vu._t0 = now; vu._seed = Math.random() * 100; live.add(vu); wake(); return; }
-      const k = t / D, e = 1 - Math.pow(1 - k, 3), v = target * e;
+      /* a gentle ease, so the reading climbs steadily instead of racing most of the way at once */
+      const k = t / D, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, v = target * e;
       num.textContent = Math.round(v) + "%";
       needle.style.setProperty("--a", ang(v).toFixed(2) + "deg");
       requestAnimationFrame(step);
@@ -205,9 +206,9 @@
   }).filter((x) => x.parts.some((p) => p.n));
   function countUp(x) {
     if (reduce) { x.b.textContent = x.src; return; }
-    const t0 = performance.now(), D = 1900;
+    const t0 = performance.now(), D = 2800;
     (function step(now) {
-      const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 2);
       x.b.textContent = x.parts.map((p) => (p.t !== undefined ? p.t : (p.n * e).toFixed(p.d))).join("");
       if (k < 1) requestAnimationFrame(step); else x.b.textContent = x.src;
     })(t0);
