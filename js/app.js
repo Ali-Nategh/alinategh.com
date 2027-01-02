@@ -1225,7 +1225,7 @@
             y,
             z: Math.sin(th) * r,
             lat: Math.asin(y),
-            ph: Math.random() * 6.28,
+            ph: (i * 2.399963) % 6.28,
         });
     }
     let tags = [],
@@ -1244,6 +1244,7 @@
             tilt: ((i % 3) - 1) * 0.55,
             sp: 0.25 + (i % 4) * 0.05,
         }));
+        document.documentElement.dataset.sphereLabels = String(tags.length);
     }
     let rotY = 0.6,
         rotX = -0.25,
@@ -1334,6 +1335,10 @@
             requestAnimationFrame(frame);
         }
     }
+    readColors();
+    setSphereTags((C.sphere && C.sphere.tags) || []);
+    frame(performance.now());
+    rafOn = true;
     new IntersectionObserver((es) => {
         sphereVisible = es[0].isIntersecting;
         kick();
@@ -1371,17 +1376,28 @@
             requestAnimationFrame(frame);
             return;
         }
+        const held = document.documentElement.classList.contains("passage-hold");
         const dt = Math.min(48, now - last) / 16.67;
         last = now;
-        if (!drag) {
-            vY += ((reduce ? 0.0008 : 0.0035) - vY) * 0.02 * dt;
-            vX *= Math.pow(0.94, dt);
+        if (held) {
+            rotY = 0.6;
+            rotX = -0.25;
+            vY = reduce ? 0.0008 : 0.0035;
+            vX = 0;
+            parX = 0;
+            parY = 0;
+            energy = 0;
+        } else {
+            if (!drag) {
+                vY += ((reduce ? 0.0008 : 0.0035) - vY) * 0.02 * dt;
+                vX *= Math.pow(0.94, dt);
+            }
+            rotY += vY * dt;
+            rotX = Math.max(-1.2, Math.min(1.2, rotX + vX * dt));
+            parX += (tgtX - parX) * 0.06 * dt;
+            parY += (tgtY - parY) * 0.06 * dt;
+            energy *= Math.pow(0.955, dt);
         }
-        rotY += vY * dt;
-        rotX = Math.max(-1.2, Math.min(1.2, rotX + vX * dt));
-        parX += (tgtX - parX) * 0.06 * dt;
-        parY += (tgtY - parY) * 0.06 * dt;
-        energy *= Math.pow(0.955, dt);
         cx.clearRect(0, 0, W, H);
         const R = Math.min(W, H) * 0.34,
             tagR = tagRadius(R),
@@ -1391,7 +1407,7 @@
             sy = Math.sin(rotY),
             cxr = Math.cos(rotX),
             sxr = Math.sin(rotX),
-            t = now / 1000;
+            t = held ? 0 : now / 1000;
         const g = cx.createRadialGradient(ox, oy, R * 0.2, ox, oy, R * 1.6);
         g.addColorStop(0, `rgba(${colA},${0.07 + energy * 0.12})`);
         g.addColorStop(1, "rgba(0,0,0,0)");

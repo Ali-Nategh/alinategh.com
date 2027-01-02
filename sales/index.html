@@ -36,11 +36,31 @@
     <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/blend-180.png" />
     <link rel="preload" href="../assets/fonts/fraunces-roman.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="../assets/fonts/source-sans-3-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       try {
+        var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+        var preview = /(?:^|[?&])passage=preview(?:&|$)/.test(location.search);
         var handoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
+        if (preview || (nav && nav.type === "back_forward")) {
+          if (!preview) sessionStorage.removeItem("an.passage");
+          handoff = null;
+        }
+        if (preview) {
+          document.documentElement.classList.add("passage-preview", "passage-settled", "passage-arrive", "passage-hold");
+        }
         if (handoff && Date.now() - handoff.at < 12000) {
-          document.documentElement.classList.add("passage-pending", "passage-arrive");
+          var door = handoff.kind === "door-sales" || handoff.kind === "door-dev";
+          var pixel = handoff.kind === "pixel";
+          if (!door && !pixel) document.documentElement.classList.add("passage-pending");
+          if (pixel) {
+            document.documentElement.classList.add("passage-settled");
+            document.documentElement.style.background = "#f3eee6";
+          }
+          if (door) document.documentElement.style.background = handoff.color || "#f3eee6";
+          document.documentElement.classList.add("passage-arrive", "passage-hold");
+          if (door) document.documentElement.classList.add("passage-settled");
           document.documentElement.setAttribute("data-passage", handoff.kind);
           if (handoff.color) {
             document.documentElement.style.setProperty("--passage-cover", handoff.color);
@@ -57,13 +77,14 @@
       } catch (e) {}
       setTimeout(function () {
         if (!document.getElementById("passage")) {
-          document.documentElement.classList.remove("passage-pending", "passage-arrive");
+          document.documentElement.classList.remove("passage-pending", "passage-arrive", "passage-hold");
         }
       }, 8000);
     </script>
     <style>
       @view-transition { navigation: none; }
       html.passage-pending { background: var(--passage-cover, #f3eee6); }
+      html.passage-pending[data-passage="pixel"] { background: var(--passage-cover, #f3eee6); }
       html.passage-pending body > :not(#passage) { visibility: hidden !important; }
       html.passage-pending::before {
         content: "";
@@ -76,18 +97,28 @@
     </style>
     <script>
       addEventListener("pagereveal", function (event) {
-        if (event.viewTransition && document.documentElement.classList.contains("passage-pending")) {
+        if (event.viewTransition && (sessionStorage.getItem("an.passage") || document.documentElement.classList.contains("passage-pending"))) {
           event.viewTransition.skipTransition();
         }
       });
       addEventListener("pageswap", function (event) {
-        if (event.viewTransition && sessionStorage.getItem("an.passage")) {
+        if (!event.viewTransition) return;
+        if (sessionStorage.getItem("an.passage") || document.querySelector(".passage-frame.is-live")) {
           event.viewTransition.skipTransition();
         }
       });
     </script>
     <link rel="stylesheet" href="sales.css" />
     <link rel="stylesheet" href="/css/passage.css" />
+    <script>
+      try {
+        var doorHandoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
+        if (doorHandoff && Date.now() - doorHandoff.at < 12000 && (doorHandoff.kind === "door-sales" || doorHandoff.kind === "pixel")) {
+          document.documentElement.classList.add("passage-settled", "passage-hold");
+        }
+      } catch (e) {}
+    </script>
+    <link rel="prefetch" href="/" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -106,10 +137,18 @@
         "sameAs": ["https://www.linkedin.com/in/AliNategh"]
       }
     </script>
-    <script src="sales.js" defer></script>
-    <script src="/js/passage.js" defer></script>
   </head>
   <body>
+    <script src="/js/passage.js"></script>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        if (root.classList.contains("passage-preview")) return;
+        if (root.getAttribute("data-passage") !== "pixel") return;
+        root.classList.add("passage-settled");
+        scrollTo(0, 0);
+      })();
+    </script>
     <a class="skip" href="#main">Skip to content</a>
     <div class="grain" aria-hidden="true"></div>
     <header class="site-header">
@@ -432,5 +471,16 @@
         </span>
       </div>
     </footer>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var kind = root.getAttribute("data-passage");
+        if (root.classList.contains("passage-pending") && (kind === "door-sales" || kind === "door-dev")) {
+          root.classList.remove("passage-pending");
+          root.classList.add("passage-settled");
+        }
+      })();
+    </script>
+    <script src="sales.js"></script>
   </body>
 </html>

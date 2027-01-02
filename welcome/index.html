@@ -42,9 +42,17 @@
         if (crt !== "off" && crt !== "soft" && crt !== "full") crt = theme === "crt" ? "full" : "off";
         document.documentElement.dataset.crt = crt;
         try {
+          var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
           var handoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
+          if (nav && nav.type === "back_forward") {
+            sessionStorage.removeItem("an.passage");
+            handoff = null;
+          }
           if (handoff && Date.now() - handoff.at < 12000) {
-            document.documentElement.classList.add("passage-pending", "passage-arrive");
+            var door = handoff.kind === "door-sales" || handoff.kind === "door-dev";
+            if (!door) document.documentElement.classList.add("passage-pending");
+            document.documentElement.classList.add("passage-arrive");
+            if (door) document.documentElement.classList.add("passage-settled");
             document.documentElement.setAttribute("data-passage", handoff.kind);
             if (handoff.color) {
               document.documentElement.style.setProperty("--passage-cover", handoff.color);
@@ -81,21 +89,27 @@
     </style>
     <script>
       addEventListener("pagereveal", function (event) {
-        if (event.viewTransition && document.documentElement.classList.contains("passage-pending")) {
+        if (event.viewTransition && (sessionStorage.getItem("an.passage") || document.documentElement.classList.contains("passage-pending"))) {
           event.viewTransition.skipTransition();
         }
       });
       addEventListener("pageswap", function (event) {
-        if (event.viewTransition && sessionStorage.getItem("an.passage")) {
+        if (!event.viewTransition) return;
+        if (sessionStorage.getItem("an.passage") || document.querySelector(".passage-frame.is-live")) {
           event.viewTransition.skipTransition();
         }
       });
     </script>
     <link rel="preload" href="../assets/fonts/fraunces-roman.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../assets/fonts/source-sans-3-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/fonts.css" />
     <link rel="stylesheet" href="/css/theme-tokens.css" />
     <link rel="stylesheet" href="welcome.css" />
     <link rel="stylesheet" href="/css/passage.css" />
+    <link rel="prefetch" href="/" />
+    <link rel="prefetch" href="/sales/" />
     <script src="welcome.js" defer></script>
     <script src="/js/passage.js" defer></script>
   </head>

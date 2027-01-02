@@ -3,8 +3,20 @@
 (() => {
   "use strict";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const preview = /(?:^|[?&])passage=preview(?:&|$)/.test(location.search);
+  const arriving = (() => {
+    if (preview) return true;
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      if (nav && nav.type === "back_forward") return false;
+      const handoff = JSON.parse(sessionStorage.getItem("an.passage") || "null");
+      return !!(handoff && Date.now() - handoff.at < 12000);
+    } catch {
+      return false;
+    }
+  })();
   document.documentElement.classList.add("js");
-  if (!reduce) {
+  if (!reduce && !arriving) {
     document.querySelectorAll("[data-count]").forEach((el) => {
       el.textContent = (el.dataset.prefix || "") + "0" + (el.dataset.suffix || "");
     });
@@ -15,7 +27,7 @@
     if (!Number.isFinite(end)) return;
     const prefix = el.dataset.prefix || "";
     const suffix = el.dataset.suffix || "";
-    if (reduce) {
+    if (reduce || arriving) {
       el.textContent = prefix + end + suffix;
       return;
     }
@@ -83,7 +95,7 @@
         batch += 1;
         countUp(el);
       });
-      if (entry.target.classList.contains("charts") || entry.target.closest(".charts")) {
+      if (!arriving && (entry.target.classList.contains("charts") || entry.target.closest(".charts"))) {
         document.querySelectorAll(".bar").forEach((bar) => {
           bar.querySelector("i").style.width = Math.min(100, (Number(bar.style.getPropertyValue("--v")) / 130) * 100) + "%";
         });
@@ -97,7 +109,7 @@
   afterPassage(() => {
     document.querySelectorAll(".reveal-lines, .result, .charts").forEach((node) => io.observe(node));
   });
-  if (reduce) {
+  if (reduce || arriving) {
     document.querySelectorAll("[data-count]").forEach(countUp);
     document.querySelectorAll(".bar i").forEach((bar, i) => {
       const v = Number(document.querySelectorAll(".bar")[i].style.getPropertyValue("--v"));
@@ -107,6 +119,7 @@
       const v = Number(bar.style.getPropertyValue("--v"));
       bar.style.width = Math.min(100, (v / 140) * 100) + "%";
     });
+    document.querySelectorAll(".reveal-lines, .result, .charts").forEach((node) => node.classList.add("is-in"));
   }
 
   const timeline = document.querySelector(".timeline");

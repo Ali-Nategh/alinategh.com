@@ -299,7 +299,19 @@
   const footY = () => { const r = laneRect(); return r ? r.bottom - 6 : vh - (narrow ? 6 : 30); };
   const other = sd => sd === 'L' ? 'R' : 'L';
 
-  let side = Math.random() < .5 ? 'L' : 'R', pos = { x: edgeX(side) };
+  const passageSettle = document.documentElement.classList.contains('passage-preview')
+    || document.documentElement.classList.contains('passage-settled')
+    || document.documentElement.classList.contains('passage-arrive');
+  let side = Math.random() < .5 ? 'L' : 'R';
+  try {
+    const savedSide = sessionStorage.getItem('an.miniSide');
+    if (savedSide === 'L' || savedSide === 'R') side = savedSide;
+    else sessionStorage.setItem('an.miniSide', side);
+  } catch {}
+  let pos = { x: (passageSettle || reduce) ? homeX(side) : edgeX(side) };
+  if (passageSettle || reduce) {
+    root.style.transform = `translate(${Math.round(pos.x) - CX * S}px, ${Math.round(footY()) - FY * S}px)`;
+  }
 
   /* ---------- the scheduler: activities are lists of phases ----------
      skip: true  -> dropped when you click him (he finishes what is needed, quickly, then waves)
@@ -465,7 +477,13 @@
   function frame(now) {
     const dt = Math.min(64, now - last); last = now;
     if (document.hidden || root.hidden) { running = false; return; }
-    if (document.documentElement.classList.contains('passage-freeze')) { requestAnimationFrame(frame); return; }
+    if (document.documentElement.classList.contains('passage-freeze') || document.documentElement.classList.contains('passage-hold') || document.documentElement.classList.contains('passage-preview')) {
+      if (poseName !== 'idle0') { poseName = 'idle0'; paint('idle0'); }
+      pos.x = homeX(side);
+      root.style.transform = `translate(${Math.round(pos.x) - CX * S}px, ${Math.round(footY()) - FY * S}px)`;
+      requestAnimationFrame(frame);
+      return;
+    }
     cur.t += dt * speed;
     if (cur.t >= cur.total) next();
     const p = cur.p, fd = p.fd || 200, n = p.frames.length;
@@ -545,6 +563,18 @@
     },
   };
   // walk in from the edge a moment after the page loads
-  queue = reduce ? [] : [{ frames: WALK, fd: 120, move: () => homeX(side), face: 'in' }];
-  setTimeout(() => { if (cur) return; if (reduce) pos.x = homeX(side); next(); run(); }, 1400);
+  queue = (reduce || passageSettle) ? [] : [{ frames: WALK, fd: 120, move: () => homeX(side), face: 'in' }];
+  const bootMini = () => {
+    if (cur) return;
+    if (reduce || passageSettle) pos.x = homeX(side);
+    next();
+    if (passageSettle || reduce) {
+      poseName = "idle0";
+      paint("idle0");
+      root.style.transform = `translate(${Math.round(pos.x) - CX * S}px, ${Math.round(footY()) - FY * S}px)`;
+    }
+    run();
+  };
+  if (passageSettle) bootMini();
+  else setTimeout(bootMini, 1400);
 })();
